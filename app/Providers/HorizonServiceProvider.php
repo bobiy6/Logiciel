@@ -27,10 +27,7 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
      */
     protected function gate(): void
     {
-        Gate::define('viewHorizon', function ($user = null) {
-            return in_array(optional($user)->email, [
-                //
-            ]);
-        });
+        // Tableau de bord des files d'attente : managers uniquement.
+        Gate::define('viewHorizon', fn ($user = null) => $user?->isManager() ?? false);
     }
 }
