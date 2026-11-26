@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (Pest) et style
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: atelier_test
+          POSTGRES_USER: atelier
+          POSTGRES_PASSWORD: atelier
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U atelier"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USERNAME: atelier
+      DB_PASSWORD: atelier
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, pgsql, redis, intl, zip, gd, bcmath, pcntl
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
+      - name: Préparer l'environnement
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Style du code (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Tests
+        run: php artisan test
+
+  shell:
+    name: Scripts shell (ShellCheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S warning install.sh scripts/manage.sh docker/entrypoint.sh
+
+  docker:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier docker-compose.yml
+        run: |
+          cp .env.example .env
+          sed -i "s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=ci/" .env
+          docker compose config -q
+      - name: Construire l'image
+        run: docker build -t atelier-app:ci .
+      - name: Démarrer l'application et vérifier /up
+        run: |
+          sed -i "s/^DB_HOST=.*/DB_HOST=postgres/; s/^REDIS_HOST=.*/REDIS_HOST=redis/; s/^DB_PASSWORD=.*/DB_PASSWORD=ci/; s/^MAIL_MAILER=.*/MAIL_MAILER=log/; s/^SERVER_NAME=.*/SERVER_NAME=:80/" .env
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env
+          docker tag atelier-app:ci atelier-app:latest
+          docker compose up -d --wait postgres redis
+          docker compose run --rm --no-deps -T -e CONTAINER_ROLE=cli app php artisan migrate --force
+          docker compose run --rm --no-deps -T -e CONTAINER_ROLE=cli app php artisan atelier:install --manager-email=ci@example.test
+          docker compose up -d app
+          for i in $(seq 1 30); do curl -fs http://localhost/up && exit 0; sleep 2; done
+          docker compose logs app
+          exit 1

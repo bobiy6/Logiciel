@@ -25,3 +25,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Installation (contiennent des informations sensibles)
+/install.conf
+/backups
+.env.before-restore-*

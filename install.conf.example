@@ -1,0 +1,48 @@
+# Exemple de configuration pour une installation sans question :
+#   cp install.conf.example install.conf && nano install.conf
+#   sudo ./install.sh --config install.conf
+#
+# Ce fichier ne doit JAMAIS être commité une fois rempli (il est ignoré par Git).
+# Toute clé absente prend sa valeur par défaut.
+
+# --- Code source ---
+INSTALL_DIR="/opt/atelier"
+REPO_URL="https://github.com/bobiy6/Logiciel.git"
+REPO_BRANCH="main"
+
+# --- Magasin ---
+COUNTRY="BE"                      # BE ou FR (figé après installation)
+ORG_NAME="Mon atelier"
+STORE_NAME="Mon atelier Bruxelles"
+STORE_CODE="BXL"
+LEGAL_NAME="Mon atelier SRL"
+LEGAL_FORM="SRL"
+COMPANY_NUMBER="0403.170.701"     # BCE (Belgique) ou SIREN (France)
+VAT_NUMBER=""                     # déduit du numéro d'entreprise si vide
+SIRET=""                          # France uniquement
+STORE_STREET="Rue de la Loi 16"
+STORE_POSTAL_CODE="1000"
+STORE_CITY="Bruxelles"
+STORE_PHONE=""
+STORE_EMAIL="contact@exemple.be"
+
+# --- Accès web ---
+DOMAIN="atelier.exemple.be"       # doit pointer vers ce serveur pour le certificat HTTPS
+HTTP_PORT="80"
+HTTPS_PORT="443"
+
+# --- Compte manager ---
+MANAGER_NAME="Prénom Nom"
+MANAGER_EMAIL="manager@exemple.be"
+MANAGER_PASSWORD=""               # vide = mot de passe généré et affiché à la fin
+
+# --- E-mails (SMTP) ---
+SMTP_HOST=""                      # vide = e-mails écrits dans les journaux (test)
+SMTP_PORT="587"
+SMTP_USERNAME=""
+SMTP_PASSWORD=""
+MAIL_FROM_ADDRESS="no-reply@exemple.be"
+
+# --- Options (points, contracts, sms, pos, stock, purchases, quotes, portal...) ---
+FEATURES="points,contracts"
+DISABLE_FEATURES=""

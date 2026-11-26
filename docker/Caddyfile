@@ -1,0 +1,28 @@
+# Caddy (via FrankenPHP) : HTTPS automatique (Let's Encrypt) dès que SERVER_NAME est un vrai
+# nom de domaine pointant vers ce serveur. Pour "localhost" ou une IP : certificat interne.
+{
+	skip_install_trust
+	{$CADDY_GLOBAL_OPTIONS}
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+{$SERVER_NAME:localhost} {
+	root public/
+	encode zstd br gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		-Server
+	}
+
+	@static path /build/*
+	header @static Cache-Control "public, max-age=31536000, immutable"
+
+	php_server
+}
