@@ -1,0 +1,60 @@
+# CLAUDE.md — Atelier (logiciel de gestion pour magasins de réparation informatique)
+
+Lire avant toute modification. Références complètes :
+- `docs/CAHIER_DES_CHARGES.md` — besoins fonctionnels.
+- `docs/ARCHITECTURE.md` — architecture validée, schéma de données, feuille de route.
+- `docs/DECISIONS.md` — choix techniques pris en cours de route (et questions ouvertes).
+
+## Le projet en bref
+Application web SaaS (ou installée chez un seul magasin, même code) pour magasins de réparation
+informatique en **Belgique** et en **France** : clients, tickets, devis, factures, stock, achats,
+points, contrats, caisse, portail client. Interface en français.
+
+## Stack
+- Laravel 13 (PHP 8.3), Vue 3 + Inertia 3 + Tailwind CSS 4 (Vite).
+- PostgreSQL 16 (obligatoire, y compris pour les tests : triggers et séquences en dépendent).
+- Redis + Laravel Horizon (files d'attente), Laravel Reverb (temps réel, phase 2).
+- spatie/laravel-permission v8 en mode *teams* (`organization_id` = équipe).
+- Gotenberg (PDF, phase 3), Caddy (HTTPS automatique), Docker Compose.
+- Tests : Pest 4. CI : GitHub Actions (`.github/workflows/ci.yml`).
+
+## Structure du code
+- `app/Modules/<Module>/` : un dossier par module (Models, Http, Policies, Services, Database/Migrations).
+  Les migrations de module sont chargées par le ServiceProvider du module.
+- `resources/js/Pages/<Module>/` : écrans Inertia du module.
+- `tests/Feature/<Module>/`, `tests/Unit/<Module>/` : tests du module.
+- `app/Modules/Core/Countries/` : packs pays (BE, FR). **Jamais de règle de pays en dur ailleurs.**
+- `docker/`, `docker-compose.yml`, `install.sh`, `scripts/manage.sh` : déploiement.
+
+## Règles non négociables
+1. **Séparation des données par organisation.** Tout modèle métier utilise le trait
+   `BelongsToOrganization` (scope global + remplissage automatique de `organization_id`).
+   Sans contexte d'organisation (`TenantContext`), les requêtes ne renvoient **rien** (fail-closed).
+   Le contournement se fait uniquement via `TenantContext::withoutTenant()` (console, installation).
+   Les tables liées à un lieu portent aussi `store_id`. Chaque nouveau modèle a un test d'isolation.
+2. **Journal d'audit en ajout seul.** `audit_logs` est protégée par un trigger PostgreSQL qui
+   interdit UPDATE/DELETE, et chaque ligne est chaînée par hash (`php artisan audit:verify`).
+   Toute action sensible passe par `AuditLogger`.
+3. **Documents comptables figés** (factures, notes de crédit, tickets de caisse — phases 3 et 5) :
+   aucune modification ni suppression après émission, corrections par note de crédit, copie
+   des données (client, prix, TVA) au moment de l'émission. À garantir aussi au niveau base (triggers).
+4. **Numérotation sans trou**, par magasin et par année, garantie par la base (table de séquences
+   verrouillée `SELECT ... FOR UPDATE` dans la transaction d'émission — jamais de séquence PostgreSQL
+   native, qui peut laisser des trous).
+5. **Aucun secret dans Git** : `.env` exclu, `.env.example` et `install.conf.example` sans valeur
+   sensible. Les secrets sont générés par `install.sh`.
+6. **Permissions fines** : `<module>.<action>` (view, create, update, delete, export…), déclarées
+   dans `app/Modules/Core/Permissions/PermissionRegistry.php`, synchronisées par
+   `php artisan permissions:sync`. Le grade « Manager » a toujours tous les droits et ne peut être
+   supprimé ; une organisation garde toujours au moins un manager actif.
+7. Prix d'achat et notes internes **jamais** exposés au portail client.
+
+## Commandes utiles
+- Tests : `php artisan test` (ou `vendor/bin/pest`). Base de test : `atelier_test` (voir `phpunit.xml`).
+- Style : `vendor/bin/pint`.
+- Front : `npm run dev` / `npm run build`.
+- Installation des données de départ : `php artisan atelier:install --help`.
+
+## Phase en cours
+**Phase 1 — Socle** (en cours) : Laravel, Docker, script d'installation, CI, organisations,
+magasins, utilisateurs, grades, permissions, journal d'audit.
