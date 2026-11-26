@@ -101,8 +101,13 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $data = $this->validated($request, $user);
         $actor = $request->user();
+
+        // Un non-manager ne peut pas modifier un manager.
+        abort_if($user->isManager() && ! $actor->isManager(), 403);
+
+        $data = $this->validated($request, $user);
+
         $roles = Role::forCurrentOrganization()->with('permissions')->whereIn('id', $data['roles'])->get();
 
         $currentRoleIds = $user->roles->pluck('id')->sort()->values();
@@ -122,11 +127,6 @@ class UserController extends Controller
                 throw ValidationException::withMessages(['is_active' => 'Vous ne pouvez pas désactiver votre propre compte.']);
             }
             $this->guard->assertNotLastManager($user, 'Impossible de désactiver le dernier manager actif.');
-        }
-
-        // Un non-manager ne peut pas modifier un manager.
-        if ($user->isManager() && ! $actor->isManager()) {
-            abort(403);
         }
 
         DB::transaction(function () use ($user, $data, $roles, $rolesChanged, $currentRoleIds, $newRoleIds) {

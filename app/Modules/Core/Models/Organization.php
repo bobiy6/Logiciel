@@ -19,6 +19,8 @@ class Organization extends Model
 {
     use Auditable, HasFactory;
 
+    protected $attributes = ['is_active' => true];
+
     protected $fillable = ['name', 'slug', 'email', 'phone', 'default_country', 'locale', 'timezone', 'is_active'];
 
     protected function casts(): array

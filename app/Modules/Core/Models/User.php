@@ -27,6 +27,8 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    protected $attributes = ['is_active' => true];
+
     /** Champs jamais copiés dans le journal d'audit. */
     protected array $auditExclude = ['password', 'remember_token', 'last_login_at'];
 
