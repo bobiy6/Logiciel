@@ -1,58 +1,149 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Atelier — logiciel de gestion pour magasins de réparation informatique
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application web (Belgique et France) : clients, tickets de réparation, devis, factures, stock,
+achats, points, contrats, caisse et portail client. Fonctionne installée chez un seul magasin
+ou en hébergement SaaS multi-organisations (même code).
 
-## About Laravel
+> **État : phase 1 (socle) terminée.** Organisations, magasins, utilisateurs, grades et
+> permissions fines, journal d'audit, installation automatique, CI. Voir la
+> [feuille de route](docs/ARCHITECTURE.md#feuille-de-route).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Documentation : [cahier des charges](docs/CAHIER_DES_CHARGES.md) ·
+[architecture](docs/ARCHITECTURE.md) · [décisions et questions ouvertes](docs/DECISIONS.md).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 1. Installation sur un serveur (production)
 
-## Learning Laravel
+Prérequis : un serveur **Debian 12+ ou Ubuntu 22.04+**, 2 Go de RAM, 10 Go de disque, accès root.
+Pour un certificat HTTPS valide, le nom de domaine doit pointer vers le serveur (ports 80 et 443 ouverts).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Installation interactive
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/bobiy6/Logiciel.git /opt/atelier
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+```bash
+sudo /opt/atelier/install.sh
+```
 
-## Contributing
+Le script :
+1. vérifie le système et installe ce qui manque (Docker, Git…) ;
+2. pose uniquement les questions nécessaires, avec une valeur par défaut (pays, magasin, domaine,
+   compte manager, SMTP, options) ;
+3. génère les secrets, construit l'image, crée la base, lance les migrations, crée l'organisation,
+   le magasin et le compte manager, obtient le certificat HTTPS, envoie un e-mail de test ;
+4. affiche l'adresse du logiciel et les identifiants du manager.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Installation sans question
 
-## Code of Conduct
+```bash
+cp /opt/atelier/install.conf.example /opt/atelier/install.conf
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Remplissez `install.conf`, puis :
 
-## Security Vulnerabilities
+```bash
+sudo /opt/atelier/install.sh --config /opt/atelier/install.conf
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Le script peut être **relancé sans risque** : les secrets existants sont conservés, les migrations
+et les données de départ ne sont appliquées qu'une fois.
 
-## License
+### Exploitation
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Action | Commande |
+|---|---|
+| Mise à jour (sauvegarde automatique avant) | `sudo /opt/atelier/scripts/manage.sh update` |
+| Sauvegarde (base + fichiers + `.env`) | `sudo /opt/atelier/scripts/manage.sh backup` |
+| Restauration | `sudo /opt/atelier/scripts/manage.sh restore backups/atelier-AAAAMMJJ-HHMMSS.tar.gz` |
+| État des services | `sudo /opt/atelier/scripts/manage.sh status` |
+| Journaux | `sudo /opt/atelier/scripts/manage.sh logs app` |
+| Vérifier l'intégrité du journal d'audit | `sudo /opt/atelier/scripts/manage.sh artisan audit:verify` |
+
+Les sauvegardes contiennent la clé de chiffrement (`APP_KEY`) : copiez-les hors du serveur et
+protégez-les. Le tableau de bord des files d'attente (Horizon) est sur `/horizon` (managers uniquement).
+
+---
+
+## 2. Développement local
+
+Prérequis : PHP 8.3 (extensions pdo_pgsql, redis, intl), Composer, Node 22, PostgreSQL 16, Redis.
+
+```bash
+composer install
+```
+
+```bash
+npm ci
+```
+
+```bash
+cp .env.example .env
+```
+
+Renseignez `DB_PASSWORD` dans `.env`, créez les bases `atelier` et `atelier_test`, puis :
+
+```bash
+php artisan key:generate
+```
+
+```bash
+php artisan migrate --seed
+```
+
+```bash
+composer run dev
+```
+
+Comptes de démonstration (mot de passe `password`, **développement uniquement**) :
+
+| Compte | Grade | Organisation |
+|---|---|---|
+| manager@demo.test | Manager | Demo Bruxelles (BE) |
+| compta@demo.test | Comptabilité | Demo Bruxelles (BE) |
+| tech@demo.test | Technicien | Demo Bruxelles (BE) |
+| vente@demo.test | Vendeur / accueil | Demo Bruxelles (BE) |
+| manager-fr@demo.test | Manager | Demo Paris (FR) |
+
+### Tests
+
+Les tests tournent sur **PostgreSQL** (base `atelier_test`) car ils vérifient des règles garanties
+par la base (journal en ajout seul, contraintes).
+
+```bash
+php artisan test
+```
+
+```bash
+vendor/bin/pint
+```
+
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance à chaque envoi : Pest, Pint, ShellCheck,
+construction de l'image Docker et démarrage de l'application.
+
+---
+
+## 3. Architecture en bref
+
+- **Laravel 13**, **Vue 3 + Inertia + Tailwind CSS**, **PostgreSQL**, **Redis + Horizon**,
+  **FrankenPHP (Caddy)** pour le HTTPS automatique, Docker Compose.
+- Un dossier par module dans `app/Modules/` (le noyau : `app/Modules/Core`).
+- **Séparation des données** : chaque table métier porte `organization_id` ; un filtre automatique
+  « fail-closed » empêche toute lecture d'une autre organisation (tests dédiés).
+- **Permissions** : droits fins `module.action` (voir, créer, modifier, supprimer, exporter…),
+  regroupés en grades modifiables par le manager. Protections anti-escalade : on ne peut pas
+  accorder un droit qu'on n'a pas, le grade Manager est protégé, il reste toujours un manager actif.
+- **Journal d'audit** non modifiable : trigger PostgreSQL + chaînage des entrées par hash.
+- **Packs pays** (`app/Modules/Core/Countries`) : BCE / SIREN-SIRET, TVA, taux par défaut ;
+  ajouter un pays = ajouter un pack.
+
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) et [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Sécurité
+
+- Aucun secret dans le dépôt : `.env` et `install.conf` sont ignorés par Git.
+- Mots de passe : 10 caractères minimum (lettres + chiffres), connexion limitée à 5 essais/minute.
+- Cookies de session chiffrés et `Secure` en production, en-têtes de sécurité HTTP (HSTS…).
+- Signaler une faille : contacter le mainteneur du dépôt en privé.

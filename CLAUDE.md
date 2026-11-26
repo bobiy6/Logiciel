@@ -55,6 +55,21 @@ points, contrats, caisse, portail client. Interface en français.
 - Front : `npm run dev` / `npm run build`.
 - Installation des données de départ : `php artisan atelier:install --help`.
 
+- Démo locale : `php artisan migrate:fresh --seed` (manager@demo.test / password).
+- Intégrité de l'audit : `php artisan audit:verify`. Droits : `php artisan permissions:sync`.
+- Production : `install.sh` (installation, relançable), `scripts/manage.sh update|backup|restore`.
+
+## Pièges connus
+- `SetTenantContext` doit passer avant `SubstituteBindings` (configuré dans `bootstrap/app.php`),
+  sinon le scope fail-closed renvoie 404 pour tout modèle de route.
+- `Role` n'a pas de scope global (le cache de spatie doit voir tous les grades) : toujours passer par
+  `Role::forCurrentOrganization()` et vérifier `organization_id` dans les contrôleurs.
+- Les valeurs du `.env` écrites par `install.sh` sont entre apostrophes (lues littéralement par
+  Laravel ET Docker Compose).
+
 ## Phase en cours
-**Phase 1 — Socle** (en cours) : Laravel, Docker, script d'installation, CI, organisations,
-magasins, utilisateurs, grades, permissions, journal d'audit.
+- **Phase 1 — Socle : terminée**, en attente de validation (organisations, magasins, utilisateurs,
+  grades et permissions fines, journal d'audit, Docker, install.sh/manage.sh, CI, 87 tests).
+- **Prochaine : phase 2 — Atelier** (clients, appareils, tickets, statuts, notes/messages, bon de
+  dépôt QR, e-mails automatiques, portail client). Questions à trancher avant : voir
+  `docs/DECISIONS.md` (Q2 néerlandais, Q4 plusieurs appareils par ticket).
