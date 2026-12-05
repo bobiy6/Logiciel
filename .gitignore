@@ -30,3 +30,6 @@ Thumbs.db
 /install.conf
 /backups
 .env.before-restore-*
+
+# Copies de secours git (bundle)
+*.bundle
