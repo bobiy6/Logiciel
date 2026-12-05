@@ -68,10 +68,10 @@ points, contrats, caisse, portail client. Interface en français.
   Laravel ET Docker Compose).
 
 ## Phase en cours
-- **Phase 1 — Socle : terminée**, en attente de validation (organisations, magasins, utilisateurs,
-  grades et permissions fines, journal d'audit, Docker, install.sh/manage.sh, CI, 88 tests). Interface refaite (style pro).
-- **Prochaine : phase 2 — Atelier** (clients, appareils, tickets, statuts, notes/messages, bon de
-  dépôt QR, e-mails automatiques, portail client) + ajouts du 5/12/2026 (déverrouillage chiffré,
-  checklist et photos, signature tablette, garantie, temps passé, IMEI, relances, import CSV) —
-  voir la fin de `docs/CAHIER_DES_CHARGES.md`. Questions à trancher avant : voir
-  `docs/DECISIONS.md` (Q2 néerlandais, Q4 plusieurs appareils par ticket).
+- **Phase 1 — Socle : terminée.**
+- **Phase 2 — Atelier : terminée** (module `app/Modules/Workshop` : clients, appareils + historique IMEI/série,
+  tickets numérotés sans trou, statuts configurables, notes internes/messages client, e-mails automatiques,
+  bon de dépôt avec QR et étiquette, portail client `/suivi/{token}`, code de déverrouillage chiffré, checklist,
+  photos, signatures tablette, garantie, chronomètre, relances `tickets:send-reminders`, import CSV ; 115 tests).
+  Démo : `php artisan migrate:fresh --seed`. Décisions D20–D25 dans `docs/DECISIONS.md`.
+- **Prochaine : phase 3 — Ventes** (catalogue, devis signés, factures figées, notes de crédit, paiements, PDF).

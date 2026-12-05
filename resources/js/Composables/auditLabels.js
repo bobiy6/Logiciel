@@ -4,6 +4,9 @@ const subjects = {
     stores: 'Magasin',
     users: 'Utilisateur',
     roles: 'Grade',
+    customers: 'Client',
+    tickets: 'Ticket',
+    ticket_statuses: 'Statut',
 };
 
 const events = {
@@ -27,6 +30,12 @@ const specific = {
     'users.access_changed': ['Droits modifiés', 'amber'],
     'users.exported': ['Utilisateurs exportés', 'slate'],
     'users.invited': ['Invitation envoyée', 'brand'],
+    'customers.exported': ['Clients exportés', 'slate'],
+    'customers.imported': ['Clients importés', 'emerald'],
+    'tickets.exported': ['Tickets exportés', 'slate'],
+    'tickets.picked_up': ['Appareil restitué', 'emerald'],
+    'tickets.unlock_code_viewed': ['Code de déverrouillage consulté', 'amber'],
+    'workshop.settings_updated': ['Réglages atelier modifiés', 'sky'],
 };
 
 export function auditLabel(action) {

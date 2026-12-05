@@ -57,10 +57,20 @@ Mettre à jour à chaque phase.
 | # | Question | Bloque | Hypothèse actuelle |
 |---|---|---|---|
 | Q1 | Modèle de vente : installation chez chaque magasin, SaaS, ou les deux ? | Inscription en ligne, facturation de l'abonnement, sauvegardes centralisées | Les deux (D4). |
-| Q2 | Néerlandais nécessaire (Flandre, Bruxelles) ? | Phase 2 (e-mails clients, portail, documents) | Français seul pour l'instant. |
+| Q2 | Néerlandais nécessaire (Flandre, Bruxelles) ? | Phase 2 (e-mails clients, portail, documents) | **Appliqué en phase 2 :** français seul ; textes regroupés pour une traduction ultérieure. À reconfirmer. |
 | Q3 | Points : expiration ? Paiement mixte points + euros ? | Phase 5 | — |
-| Q4 | Un ticket peut-il contenir plusieurs appareils ? | **Phase 2** (modèle des tickets) | Un appareil par ticket, plusieurs tickets liables entre eux. |
+| Q4 | Un ticket peut-il contenir plusieurs appareils ? | **Phase 2** (modèle des tickets) | **Appliqué en phase 2 :** un appareil par ticket ; un retour sous garantie est lié au ticket d'origine. À reconfirmer. |
 | Q5 | Logiciels comptables à cibler en premier (BE : Winbooks, Octopus, Exact, Yuki, Horus… / FR : FEC, Sage, Cegid, Pennylane…) ? | Phase 3 | FEC (FR, obligatoire) et export CSV générique. |
 | Q6 | Nom commercial, logo, nom de domaine de démonstration | Mise en production | « Atelier ». |
 | Q7 | Fournisseur SMS envisagé (pour plus tard) | — | — |
 | Q8 | Branche par défaut du dépôt GitHub et visibilité (privé ?) | `install.sh` clone `main` ; un dépôt privé exige un jeton ou une clé de déploiement sur chaque serveur | `main`, à confirmer. |
+
+## Phase 2 — Atelier (5 décembre 2026)
+| # | Sujet | Décision |
+|---|---|---|
+| D20 | Numéro de ticket | `{magasin}-{année}-{n:5}` via la table `document_sequences` (verrou `FOR UPDATE`, sans trou). Réutilisée pour devis/factures. |
+| D21 | Code de déverrouillage | Chiffré (cast `encrypted`, clé APP_KEY), caché des sérialisations, affiché seulement avec `devices.view_secret` et journalisé ; effacé automatiquement à la clôture. |
+| D22 | Portail client | Lien secret de 48 caractères (QR du bon de dépôt), sans compte ; ne renvoie qu'une liste blanche de champs ; désactivable par l'option « portal ». |
+| D23 | E-mails | Notifications en file d'attente avec des données simples (pas de modèle) ; respect de `accepts_email`. |
+| D24 | Garantie | Démarre à la restitution (90 jours par défaut, réglable) ; un nouveau ticket sur le même appareil pendant la garantie est marqué « garantie ». |
+| D25 | Relances | `tickets:send-reminders` chaque jour : paliers 30/60/90 jours après « prêt », puis abandon possible à 180 jours (réglable). |

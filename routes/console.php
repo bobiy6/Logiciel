@@ -14,3 +14,6 @@ Schedule::command('audit:verify')->dailyAt('03:15')->onOneServer();
 
 // Purge des jetons de réinitialisation expirés.
 Schedule::command('auth:clear-resets')->daily();
+
+// Relance des appareils prêts mais non récupérés (30 / 60 / 90 jours par défaut).
+Schedule::command('tickets:send-reminders')->dailyAt('10:05')->onOneServer();

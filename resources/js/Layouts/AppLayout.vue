@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Building2, CheckCircle2, ChevronDown, AlertCircle, LayoutDashboard, LogOut, Menu, Package, Receipt,
-    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart,
+    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart, Smartphone, Plus,
 } from '@lucide/vue';
 import Avatar from '../Components/Avatar.vue';
 import { useAuth } from '../Composables/useAuth';
@@ -22,8 +22,9 @@ const navigation = computed(() => [
     {
         section: 'Atelier',
         items: [
-            { label: 'Tickets', icon: Ticket, soon: true, show: true },
-            { label: 'Clients', icon: ContactRound, soon: true, show: true },
+            { label: 'Tickets', route: 'tickets.index', icon: Ticket, show: can('tickets.view') },
+            { label: 'Clients', route: 'customers.index', icon: ContactRound, show: can('customers.view') },
+            { label: 'Appareils', route: 'devices.index', icon: Smartphone, show: can('devices.view') },
             { label: 'Devis et factures', icon: Receipt, soon: true, show: true },
             { label: 'Stock', icon: Package, soon: true, show: true },
             { label: 'Achats', icon: ShoppingCart, soon: true, show: true },
@@ -36,6 +37,7 @@ const navigation = computed(() => [
             { label: 'Magasins', route: 'stores.index', icon: Store, show: can('stores.view') },
             { label: 'Utilisateurs', route: 'users.index', icon: Users, show: can('users.view') },
             { label: 'Grades et permissions', route: 'roles.index', icon: ShieldCheck, show: can('roles.view') },
+            { label: "Réglages de l'atelier", route: 'workshop.settings', icon: Wrench, show: can('ticket_statuses.view') },
             { label: 'Options', route: 'features.edit', icon: SlidersHorizontal, show: can('features.view') },
             { label: "Journal d'audit", route: 'audit.index', icon: ScrollText, show: can('audit.view') },
         ],
@@ -137,6 +139,8 @@ function switchStore(event) {
                     </span>
                 </div>
 
+                <Link v-if="can('tickets.create')" :href="route('tickets.create')" class="btn-primary hidden sm:inline-flex"><Plus class="h-4 w-4" /> Nouveau ticket</Link>
+                <Link v-if="can('tickets.create')" :href="route('tickets.create')" class="btn-icon bg-brand-600 text-white hover:bg-brand-700 hover:text-white sm:hidden" aria-label="Nouveau ticket"><Plus class="h-5 w-5" /></Link>
                 <div class="relative">
                     <button type="button" class="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 transition hover:bg-slate-100" :aria-expanded="userMenu" @click="userMenu = !userMenu">
                         <Avatar :name="auth?.user?.name ?? ''" size="sm" />

@@ -4,6 +4,7 @@ namespace App\Modules\Core\Services;
 
 use App\Modules\Core\Audit\AuditLogger;
 use App\Modules\Core\Countries\CountryRegistry;
+use App\Modules\Core\Events\OrganizationProvisioned;
 use App\Modules\Core\Features\FeatureRegistry;
 use App\Modules\Core\Models\FeatureFlag;
 use App\Modules\Core\Models\Organization;
@@ -76,6 +77,8 @@ class OrganizationProvisioner
                 $user->save();
                 $user->assignRole(DefaultRoles::MANAGER);
                 $user->stores()->attach($storeModel->id);
+
+                event(new OrganizationProvisioned($organization, $storeModel));
 
                 $this->audit->log('organization.provisioned', $organization, null, [
                     'country' => $pack->code(),

@@ -16,7 +16,8 @@ createInertiaApp({
             throw new Error(`Page introuvable : ${name}`);
         }
         // Mise en page par défaut, sauf pour les écrans d'authentification.
-        if (page.default.layout === undefined && !name.startsWith('Auth/')) {
+        const bare = name.startsWith('Auth/') || name.startsWith('Portal/') || name.endsWith('/Print');
+        if (page.default.layout === undefined && !bare) {
             page.default.layout = AppLayout;
         }
         return page;
@@ -27,5 +28,5 @@ createInertiaApp({
             .use(ZiggyVue)
             .mount(el);
     },
-    progress: { color: '#2563eb' },
+    progress: { color: '#4f46e5' },
 });

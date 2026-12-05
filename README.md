@@ -4,8 +4,10 @@ Application web (Belgique et France) : clients, tickets de réparation, devis, f
 achats, points, contrats, caisse et portail client. Fonctionne installée chez un seul magasin
 ou en hébergement SaaS multi-organisations (même code).
 
-> **État : phase 1 (socle) terminée.** Organisations, magasins, utilisateurs, grades et
-> permissions fines, journal d'audit, installation automatique, CI. Voir la
+> **État : phases 1 (socle) et 2 (atelier) terminées.** Organisations, magasins, utilisateurs,
+> grades et permissions, journal d'audit, installation automatique, CI ; clients, appareils,
+> tickets de réparation, bon de dépôt avec QR, portail de suivi client, e-mails automatiques,
+> signatures, photos, garantie, temps passé, relances, import CSV. Voir la
 > [feuille de route](docs/ARCHITECTURE.md#feuille-de-route).
 
 Documentation : [cahier des charges](docs/CAHIER_DES_CHARGES.md) ·

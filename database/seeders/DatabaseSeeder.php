@@ -36,7 +36,7 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Marie Manager', 'email' => 'manager@demo.test', 'password' => 'password'],
         );
 
-        $context->run($be['organization'], function () use ($be) {
+        $context->run($be['organization'], function () use ($be, $context) {
             foreach ([
                 'accounting' => ['Claire Compta', 'compta@demo.test'],
                 'technician' => ['Thomas Technicien', 'tech@demo.test'],
@@ -46,6 +46,9 @@ class DatabaseSeeder extends Seeder
                 $user->assignRole($role);
                 $user->stores()->attach($be['store']->id);
             }
+
+            $context->setStore($be['store']);
+            $this->call(WorkshopDemoSeeder::class, false, ['store' => $be['store']]);
         });
 
         $provisioner->provision(

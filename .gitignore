@@ -33,3 +33,4 @@ Thumbs.db
 
 # Copies de secours git (bundle)
 *.bundle
+dump.rdb

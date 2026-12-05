@@ -54,7 +54,7 @@ class DefaultRoles
                 'permissions' => [
                     'customers.view', 'customers.create', 'customers.update',
                     'devices.view', 'devices.create', 'devices.update',
-                    'tickets.view', 'tickets.create', 'tickets.update',
+                    'tickets.view', 'tickets.create', 'tickets.update', 'tickets.change_status', 'tickets.internal_notes',
                     'quotes.view', 'quotes.create', 'quotes.update',
                     'invoices.view', 'invoices.create', 'invoices.issue',
                     'payments.view', 'payments.create',

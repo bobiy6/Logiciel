@@ -25,6 +25,11 @@ class DashboardController extends Controller
                     ? AuditLog::query()->where('created_at', '>=', now()->startOfDay())->count()
                     : null,
             ],
+            // Chaque module peut ajouter ses indicateurs (service tagué « dashboard.widgets »).
+            'widgets' => collect(app()->tagged('dashboard.widgets'))
+                ->mapWithKeys(fn ($widget) => $widget->data($user))
+                ->filter()
+                ->all(),
             'recentActivity' => $user->can('audit.view')
                 ? AuditLog::query()->latest('id')->limit(8)->get(['id', 'action', 'user_name', 'subject_label', 'created_at'])
                 : [],
