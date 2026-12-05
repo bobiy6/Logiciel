@@ -35,6 +35,10 @@ git clone https://github.com/bobiy6/Logiciel.git /opt/atelier
 sudo /opt/atelier/install.sh
 ```
 
+Déjà connecté en `root` (conteneur, VPS sans `sudo`) : lancez simplement `/opt/atelier/install.sh`.
+Tant que la branche de travail n'est pas fusionnée, clonez-la explicitement :
+`git clone --branch claude/adoring-galileo-krro87 https://github.com/bobiy6/Logiciel.git /opt/atelier`.
+
 Le script :
 1. vérifie le système et installe ce qui manque (Docker, Git…) ;
 2. pose uniquement les questions nécessaires, avec une valeur par défaut (pays, magasin, domaine,
@@ -42,6 +46,11 @@ Le script :
 3. génère les secrets, construit l'image, crée la base, lance les migrations, crée l'organisation,
    le magasin et le compte manager, obtient le certificat HTTPS, envoie un e-mail de test ;
 4. affiche l'adresse du logiciel et les identifiants du manager.
+
+Ports déjà occupés : si Apache, Nginx ou un autre serveur web écoute déjà sur le port 80 ou 443, le script le
+signale et propose de l'arrêter (recommandé : le certificat HTTPS automatique a besoin des ports 80 et 443) ou
+d'utiliser d'autres ports (8080 / 8443 par défaut). Conteneur Proxmox (LXC) : activez « Nesting » et « keyctl »
+dans Options › Features, sinon Docker ne peut pas démarrer — le script le détecte et l'indique.
 
 ### Installation sans question
 

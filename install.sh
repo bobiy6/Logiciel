@@ -2,7 +2,7 @@
 # =============================================================================================
 #  Atelier — installation automatique sur un serveur vierge (Debian / Ubuntu).
 #
-#  Interactif :          sudo ./install.sh
+#  Interactif :          sudo ./install.sh        (déjà connecté en root : ./install.sh)
 #  Sans question :       sudo ./install.sh --config install.conf
 #  Depuis GitHub :       curl -fsSL <url-brute-de-install.sh> | sudo bash -s -- --config /chemin/install.conf
 #
@@ -24,7 +24,7 @@ CONFIG_KEYS=(INSTALL_DIR REPO_URL REPO_BRANCH APP_NAME COUNTRY ORG_NAME STORE_NA
     LEGAL_NAME LEGAL_FORM COMPANY_NUMBER VAT_NUMBER SIRET STORE_EMAIL STORE_PHONE STORE_STREET
     STORE_POSTAL_CODE STORE_CITY DOMAIN HTTP_PORT HTTPS_PORT MANAGER_NAME MANAGER_EMAIL MANAGER_PASSWORD
     SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_ENCRYPTION MAIL_FROM_ADDRESS MAIL_FROM_NAME
-    FEATURES DISABLE_FEATURES)
+    FEATURES DISABLE_FEATURES STOP_CONFLICTING_SERVICES)
 
 # --- Affichage ------------------------------------------------------------------------------
 if [ -t 1 ]; then B=$'\e[1m'; G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; N=$'\e[0m'; else B=""; G=""; Y=""; R=""; N=""; fi
@@ -122,11 +122,11 @@ disk_gb=$(df -Pk / | awk 'NR==2 {print int($4/1024/1024)}')
 
 step "2/7 Installation des prérequis"
 missing=()
-for bin in curl git openssl awk; do command -v "$bin" >/dev/null || missing+=("$bin"); done
+for bin in curl git openssl awk ss; do command -v "$bin" >/dev/null || missing+=("$bin"); done
 if [ ${#missing[@]} -gt 0 ]; then
     command -v apt-get >/dev/null || die "Installez manuellement : ${missing[*]}"
     info "Installation de : ${missing[*]}"
-    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl git openssl ca-certificates gawk >/dev/null
+    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl git openssl ca-certificates gawk iproute2 >/dev/null
 fi
 ok "Outils de base présents"
 
@@ -135,6 +135,12 @@ if ! command -v docker >/dev/null; then
     curl -fsSL https://get.docker.com | sh >/dev/null
 fi
 systemctl enable --now docker >/dev/null 2>&1 || service docker start >/dev/null 2>&1 || true
+if ! docker info >/dev/null 2>&1; then
+    if [ -f /proc/1/environ ] && grep -qa 'container=lxc' /proc/1/environ; then
+        die "Docker ne démarre pas dans ce conteneur LXC. Sur Proxmox : conteneur › Options › Features › cocher « Nesting » et « keyctl », redémarrer le conteneur, puis relancer ce script."
+    fi
+    die "Docker est installé mais ne répond pas (systemctl status docker)."
+fi
 docker compose version >/dev/null 2>&1 || die "Le plugin « docker compose » est absent. Installez docker-compose-plugin."
 ok "Docker $(docker version --format '{{.Server.Version}}' 2>/dev/null) et $(docker compose version --short)"
 
@@ -195,6 +201,78 @@ APP_NAME="${APP_NAME:-Atelier}"
 MAIL_FROM_NAME="${MAIL_FROM_NAME:-$STORE_NAME}"
 HTTP_PORT="${HTTP_PORT:-80}"
 HTTPS_PORT="${HTTPS_PORT:-443}"
+STOP_CONFLICTING_SERVICES="${STOP_CONFLICTING_SERVICES:-no}"
+
+# --- Ports HTTP/HTTPS : un autre serveur web (Apache, Nginx…) les occupe souvent déjà ----------
+# Programme qui écoute sur un port TCP (vide si le port est libre).
+port_owner() {
+    local line
+    line=$(ss -Hltnp "sport = :$1" 2>/dev/null | head -1 || true)
+    [ -n "$line" ] || return 0
+    printf '%s' "$line" | grep -o 'users:(("[^"]*"' | head -1 | sed -e 's/users:(("//' -e 's/"$//' || true
+    printf '%s' "$line" | grep -q 'users:' || echo "inconnu"
+}
+first_free_port() {
+    local p="$1"
+    while [ -n "$(port_owner "$p")" ]; do p=$((p + 1)); done
+    echo "$p"
+}
+service_for() {
+    local unit
+    case "$1" in
+        apache2|httpd) unit=apache2 ;;
+        nginx) unit=nginx ;;
+        lighttpd) unit=lighttpd ;;
+        caddy) unit=caddy ;;
+        *) return 0 ;;
+    esac
+    if systemctl cat "$unit.service" >/dev/null 2>&1; then echo "$unit"; fi
+    return 0
+}
+# Libère le port demandé (arrêt du serveur web en place) ou en choisit un autre.
+resolve_port() {
+    local var="$1" label="$2" fallback="$3" port owner unit answer alt
+    port="${!var}"
+    owner=$(port_owner "$port")
+    [ -n "$owner" ] || return 0
+    # Relance : le port est déjà tenu par Atelier lui-même.
+    if [ "$owner" = "docker-proxy" ] && [ -n "$(compose ps --status running -q app 2>/dev/null)" ]; then return 0; fi
+    warn "Le port $port ($label) est déjà utilisé par « $owner »."
+    unit=$(service_for "$owner")
+    if [ -n "$unit" ]; then
+        answer=""
+        if [ "$NON_INTERACTIVE" = "1" ]; then
+            [ "$STOP_CONFLICTING_SERVICES" = "yes" ] && answer="o"
+        else
+            read -r -p "    Arrêter et désactiver « $unit » pour libérer le port $port ? (o = oui, n = utiliser un autre port) [o] : " answer < /dev/tty
+            answer="${answer:-o}"
+        fi
+        if [[ "$answer" =~ ^[oOyY] ]]; then
+            systemctl disable --now "$unit" >/dev/null 2>&1 || true
+            sleep 1
+            if [ -z "$(port_owner "$port")" ]; then ok "« $unit » arrêté et désactivé : port $port libéré"; return 0; fi
+            warn "Le port $port est toujours occupé."
+        fi
+    fi
+    alt=$(first_free_port "$fallback")
+    if [ "$NON_INTERACTIVE" = "1" ]; then
+        answer="$alt"
+    else
+        read -r -p "    Port à utiliser pour $label [$alt] : " answer < /dev/tty
+        answer="${answer:-$alt}"
+    fi
+    [[ "$answer" =~ ^[0-9]+$ ]] && [ "$answer" -ge 1 ] && [ "$answer" -le 65535 ] || die "Port invalide : $answer"
+    [ -z "$(port_owner "$answer")" ] || die "Le port $answer est lui aussi occupé."
+    printf -v "$var" '%s' "$answer"
+    ok "$label : port $answer"
+}
+resolve_port HTTP_PORT "HTTP" 8080
+resolve_port HTTPS_PORT "HTTPS" 8443
+[ "$HTTP_PORT" = "$HTTPS_PORT" ] && die "Les ports HTTP et HTTPS doivent être différents."
+if [ "$HTTP_PORT" != "80" ] || [ "$HTTPS_PORT" != "443" ]; then
+    warn "Ports non standard ($HTTP_PORT / $HTTPS_PORT) : le certificat Let's Encrypt automatique ne peut pas être obtenu."
+    warn "Pour un vrai certificat, libérez les ports 80 et 443 (ou passez par votre serveur web en proxy) puis relancez avec HTTP_PORT=\"80\" et HTTPS_PORT=\"443\" dans install.conf."
+fi
 
 # Sauvegarde des réponses pour une relance sans question (mots de passe exclus).
 {
