@@ -123,7 +123,7 @@
                 <td class="right">{{ $qty($line['quantity']) }}</td>
                 <td class="right">{{ $money($line['unit_price']) }}</td>
                 @if ($hasDiscount)<td class="right">{{ (float) $line['discount_percent'] > 0 ? rtrim(rtrim(number_format((float) $line['discount_percent'], 2, ',', ''), '0'), ',').' %' : '' }}</td>@endif
-                <td class="right">{{ rtrim(rtrim(number_format((float) $line['vat_rate'], 2, ',', ''), '0'), ',') }} %</td>
+                <td class="right">{{ ! empty($line['margin']) ? 'Marge' : rtrim(rtrim(number_format((float) $line['vat_rate'], 2, ',', ''), '0'), ',').' %' }}</td>
                 <td class="right">{{ $money($line['total']) }}</td>
             </tr>
         @endforeach
@@ -133,12 +133,17 @@
 <table style="margin-top: 10px;">
     <tr>
         <td style="width: 52%; vertical-align: top;">
+            @if (count($doc['vat_breakdown']))
             <table class="small" style="width: 95%;">
                 <tr class="muted"><td><strong>Taux TVA</strong></td><td class="right"><strong>Base HTVA</strong></td><td class="right"><strong>TVA</strong></td></tr>
                 @foreach ($doc['vat_breakdown'] as $row)
                     <tr><td>{{ rtrim(rtrim(number_format((float) $row['rate'], 2, ',', ''), '0'), ',') }} %</td><td class="right">{{ $money($row['base']) }}</td><td class="right">{{ $money($row['vat']) }}</td></tr>
                 @endforeach
             </table>
+            @endif
+            @if (! empty($doc['has_margin']))
+                <p class="small muted">Biens d'occasion : prix toutes taxes comprises, TVA non mentionnée (régime de la marge).</p>
+            @endif
             @if (! empty($doc['qr']))
                 <table style="margin-top: 10px;"><tr>
                     <td style="width: 90px;"><img src="{{ $doc['qr'] }}" style="width: 85px; height: 85px;"></td>
@@ -148,8 +153,12 @@
         </td>
         <td style="width: 48%; vertical-align: top;">
             <table class="totals">
-                <tr><td class="muted">Total HTVA</td><td class="right">{{ $money($doc['total_net']) }}</td></tr>
-                <tr><td class="muted">TVA</td><td class="right">{{ $money($doc['total_vat']) }}</td></tr>
+                @if (empty($doc['has_margin']))
+                    <tr><td class="muted">Total HTVA</td><td class="right">{{ $money($doc['total_net']) }}</td></tr>
+                    <tr><td class="muted">TVA</td><td class="right">{{ $money($doc['total_vat']) }}</td></tr>
+                @elseif ((float) $doc['total_vat'] > 0)
+                    <tr><td class="muted">Dont TVA (hors biens d'occasion)</td><td class="right">{{ $money($doc['total_vat']) }}</td></tr>
+                @endif
                 <tr class="grand"><td>Total TVAC</td><td class="right">{{ $money($doc['total_gross']) }}</td></tr>
                 @if ($doc['kind'] === 'invoice' && ! $doc['is_draft'] && ((float) $doc['amount_paid'] > 0 || (float) $doc['amount_credited'] > 0))
                     @if ((float) $doc['amount_paid'] > 0)<tr><td class="muted">Déjà payé</td><td class="right">− {{ $money($doc['amount_paid']) }}</td></tr>@endif

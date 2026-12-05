@@ -11,6 +11,6 @@ class QuoteLine extends Model
 
     protected $fillable = [
         'quote_id', 'position', 'product_id', 'product_type', 'description', 'quantity', 'unit_price', 'discount_percent',
-        'vat_code', 'vat_rate', 'total', 'net_amount', 'vat_amount', 'unit_cost',
+        'vat_code', 'vat_rate', 'vat_scheme', 'total', 'net_amount', 'vat_amount', 'unit_cost',
     ];
 }

@@ -149,6 +149,21 @@ class France implements CountryPack
             : [];
     }
 
+    public function marginSchemeMention(): string
+    {
+        return "Régime particulier – Biens d'occasion (art. 297 A du CGI). TVA non récupérable.";
+    }
+
+    public function buybackRegisterName(): string
+    {
+        return 'Livre de police (registre des objets mobiliers)';
+    }
+
+    public function identityDocumentTypes(): array
+    {
+        return ['id_card' => "Carte nationale d'identité", 'residence_permit' => 'Titre de séjour', 'passport' => 'Passeport', 'driving_license' => 'Permis de conduire'];
+    }
+
     public function vatRegimeMention(string $regime): ?string
     {
         return match ($regime) {

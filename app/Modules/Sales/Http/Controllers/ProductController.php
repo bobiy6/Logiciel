@@ -4,6 +4,7 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Inventory\Models\Supplier;
 use App\Modules\Sales\Models\Product;
 use App\Modules\Sales\Models\RepairPrice;
 use App\Modules\Sales\Support\VatRates;
@@ -11,6 +12,7 @@ use App\Modules\Workshop\Models\Device;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,7 +28,11 @@ class ProductController extends Controller
         $filters = $request->only('search', 'type', 'inactive');
         $canCost = $request->user()->can('products.view_cost');
 
+        $storeId = app(TenantContext::class)->storeId();
         $products = Product::query()
+            ->with('supplier:id,name')
+            ->leftJoin('stock_levels as sl', fn ($j) => $j->on('sl.product_id', '=', 'products.id')->where('sl.store_id', $storeId))
+            ->select('products.*', 'sl.quantity as stock_quantity', 'sl.reserved as stock_reserved', 'sl.min_quantity as stock_min')
             ->search($filters['search'] ?? null)
             ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', $t))
             ->when(! ($filters['inactive'] ?? false), fn ($q) => $q->where('is_active', true))
@@ -38,7 +44,9 @@ class ProductController extends Controller
             'products' => $products,
             'filters' => $filters,
             'types' => Product::TYPES,
+            'vatSchemes' => Product::VAT_SCHEMES,
             'vatRates' => self::vatRates(),
+            'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'canViewCost' => $canCost,
         ]);
     }
@@ -47,17 +55,26 @@ class ProductController extends Controller
     {
         $canCost = $request->user()->can('products.view_cost');
 
+        $storeId = app(TenantContext::class)->storeId();
+
         return response()->json(Product::query()->where('is_active', true)->search($request->string('q')->toString())
+            ->leftJoin('stock_levels as sl', fn ($j) => $j->on('sl.product_id', '=', 'products.id')->where('sl.store_id', $storeId))
+            ->select('products.*', DB::raw('coalesce(sl.quantity, 0) - coalesce(sl.reserved, 0) as available'))
             ->orderBy('name')->limit(15)->get()
             ->map(fn (Product $p) => [
                 'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'type' => $p->type, 'price' => (string) $p->price,
-                'vat_code' => $p->vat_code, 'description' => $p->description, 'cost_price' => $canCost ? $p->cost_price : null,
+                'vat_code' => $p->vat_code, 'vat_scheme' => $p->vat_scheme, 'description' => $p->description,
+                'cost_price' => $canCost ? $p->cost_price : null,
+                'track_stock' => $p->track_stock, 'available' => $p->track_stock ? (float) $p->getAttribute('available') : null,
             ]));
     }
 
     public function store(Request $request): RedirectResponse
     {
-        Product::create($this->validated($request));
+        $data = $this->validated($request);
+        $data['track_stock'] = $data['type'] === 'goods' && ($data['track_stock'] ?? true);
+        $data['vat_scheme'] = $data['type'] === 'goods' ? ($data['vat_scheme'] ?? 'normal') : 'normal';
+        Product::create($data);
 
         return back()->with('success', 'Article ajouté au catalogue.');
     }
@@ -65,6 +82,8 @@ class ProductController extends Controller
     public function update(Request $request, Product $product): RedirectResponse
     {
         $data = $this->validated($request, $product);
+        $data['track_stock'] = $data['type'] === 'goods' && ($data['track_stock'] ?? $product->track_stock);
+        $data['vat_scheme'] = $data['type'] === 'goods' ? ($data['vat_scheme'] ?? $product->vat_scheme) : 'normal';
         if (! $request->user()->can('products.view_cost')) {
             unset($data['cost_price']);
         }
@@ -157,6 +176,10 @@ class ProductController extends Controller
             'price' => ['required', 'numeric', 'min:0', 'max:9999999'],
             'vat_code' => ['required', 'string', Rule::in(array_column(self::vatRates(), 'code'))],
             'cost_price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'vat_scheme' => ['nullable', Rule::in(array_keys(Product::VAT_SCHEMES))],
+            'track_stock' => ['boolean'],
+            'supplier_id' => ['nullable', Rule::exists('suppliers', 'id')->where('organization_id', $org)->whereNull('deleted_at')],
+            'supplier_sku' => ['nullable', 'string', 'max:80'],
             'is_active' => ['boolean'],
         ], ['sku.unique' => 'Cette référence existe déjà.']);
     }

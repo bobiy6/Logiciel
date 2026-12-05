@@ -4,8 +4,10 @@ namespace App\Modules\Sales\Models;
 
 use App\Modules\Core\Audit\Auditable;
 use App\Modules\Core\Tenancy\BelongsToOrganization;
+use App\Modules\Inventory\Models\Supplier;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
@@ -14,16 +16,31 @@ class Product extends Model
 
     public const TYPES = ['goods' => 'Article / pièce', 'service' => "Main-d'œuvre / service"];
 
-    protected $fillable = ['type', 'sku', 'barcode', 'name', 'description', 'category', 'brand', 'price', 'vat_code', 'cost_price', 'is_active'];
+    public const VAT_SCHEMES = ['normal' => 'TVA normale', 'margin' => "Régime de la marge (bien d'occasion)"];
+
+    protected $fillable = [
+        'type', 'sku', 'barcode', 'name', 'description', 'category', 'brand', 'price', 'vat_code', 'vat_scheme', 'track_stock',
+        'cost_price', 'supplier_id', 'supplier_sku', 'is_active',
+    ];
 
     /** Le prix d'achat n'est jamais sérialisé : on l'ajoute explicitement si l'utilisateur a le droit. */
     protected $hidden = ['cost_price'];
 
-    protected $attributes = ['type' => 'goods', 'vat_code' => 'standard', 'is_active' => true];
+    protected $attributes = ['type' => 'goods', 'vat_code' => 'standard', 'vat_scheme' => 'normal', 'track_stock' => false, 'is_active' => true];
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:2', 'cost_price' => 'decimal:4', 'is_active' => 'boolean'];
+        return ['price' => 'decimal:2', 'cost_price' => 'decimal:4', 'is_active' => 'boolean', 'track_stock' => 'boolean'];
+    }
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class)->withTrashed();
+    }
+
+    public function isMargin(): bool
+    {
+        return $this->vat_scheme === 'margin';
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder

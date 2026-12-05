@@ -41,6 +41,7 @@ const title = computed(() => {
     if (!props.document) return `Nouveau ${isQuote ? 'devis' : 'brouillon de ' + base}`;
     return isQuote ? `Modifier le devis ${d.number}` : `Brouillon de ${base}${d.credited ? ' — facture ' + d.credited.number : ''}`;
 });
+const hasMargin = computed(() => form.vat_regime === 'normal' && form.lines.some((l) => l.vat_scheme === 'margin'));
 const totals = computed(() => previewTotals(form.lines, form.price_mode, rates, form.vat_regime === 'normal'));
 const lineTotal = (l) => Math.round((Number(l.quantity) || 0) * (Number(l.unit_price) || 0) * (100 - (Number(l.discount_percent) || 0))) / 100;
 const lineError = (i, field) => form.errors[`lines.${i}.${field}`];
@@ -95,7 +96,7 @@ function openCatalogue(index = null) {
 function pickProduct(p) {
     const r = Number(rates[p.vat_code]?.rate ?? 0) / 100;
     const price = form.price_mode === 'net' ? Math.round((Number(p.price) / (1 + r)) * 10000) / 10000 : Number(p.price);
-    const line = { ...blankLine(), product_id: p.id, product_type: p.type, description: p.name, unit_price: String(price), vat_code: p.vat_code, unit_cost: p.cost_price };
+    const line = { ...blankLine(), product_id: p.id, product_type: p.type, description: p.name, unit_price: String(price), vat_code: p.vat_code, unit_cost: p.cost_price, vat_scheme: p.vat_scheme };
     const i = catalogue.value.index;
     if (i !== null && form.lines[i] && !form.lines[i].description) form.lines[i] = line;
     else {
@@ -183,7 +184,7 @@ const lineErrors = computed(() => Object.keys(form.errors).some((k) => k.startsW
                             <label class="label sr-only">Description</label>
                             <textarea v-model="l.description" rows="2" class="input min-h-10 resize-y" placeholder="Description (pièce, main-d'œuvre…)" />
                             <p v-if="lineError(i, 'description')" class="mt-1 text-xs text-red-600">{{ lineError(i, 'description') }}</p>
-                            <p v-if="l.product_id" class="mt-1 text-xs text-slate-400">Article du catalogue{{ canViewCost && l.unit_cost ? ` · coût ${money(l.unit_cost)} HTVA` : '' }}</p>
+                            <p v-if="l.product_id" class="mt-1 text-xs text-slate-400">Article du catalogue{{ canViewCost && l.unit_cost ? ` · coût ${money(l.unit_cost)} HTVA` : '' }}<span v-if="l.vat_scheme === 'margin'" class="text-violet-600"> · occasion, TVA sur la marge</span></p>
                         </div>
                         <div><label class="label lg:sr-only">Qté</label><input v-model="l.quantity" inputmode="decimal" class="input text-right" aria-label="Quantité" /></div>
                         <div>
@@ -264,8 +265,11 @@ const lineErrors = computed(() => Object.keys(form.errors).some((k) => k.startsW
 
             <section class="card p-6">
                 <dl class="space-y-2 text-sm">
-                    <div class="flex justify-between text-slate-600"><dt>Total HTVA</dt><dd class="tabular-nums">{{ money(totals.net) }}</dd></div>
-                    <div class="flex justify-between text-slate-600"><dt>TVA</dt><dd class="tabular-nums">{{ money(totals.vat) }}</dd></div>
+                    <template v-if="!hasMargin">
+                        <div class="flex justify-between text-slate-600"><dt>Total HTVA</dt><dd class="tabular-nums">{{ money(totals.net) }}</dd></div>
+                        <div class="flex justify-between text-slate-600"><dt>TVA</dt><dd class="tabular-nums">{{ money(totals.vat) }}</dd></div>
+                    </template>
+                    <p v-else class="rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-800">Biens d'occasion sous le régime de la marge : la TVA sur ces lignes est calculée sur la marge et n'est pas détaillée sur le document.</p>
                     <div class="flex justify-between border-t border-slate-200 pt-3 text-lg font-bold text-slate-900"><dt>Total TVAC</dt><dd class="tabular-nums">{{ money(totals.gross) }}</dd></div>
                 </dl>
                 <p v-if="d.credited" class="mt-3 text-xs text-slate-500">Encore créditable sur la facture {{ d.credited.number }} : {{ money(d.credited.remaining) }}</p>

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
-    Activity, AlertTriangle, ArrowRight, Clock, PackageCheck, Plus, Receipt, ShieldCheck, Store, Ticket, UserPlus, Users, Package, Coins, BarChart3, Wrench, ShoppingCart, FileText, Euro, CircleAlert, FileCheck2,
+    Activity, AlertTriangle, ArrowRight, Clock, PackageCheck, Plus, Receipt, ShieldCheck, Store, Ticket, UserPlus, Users, Coins, BarChart3, Wrench, FileText, Euro, CircleAlert, FileCheck2, PackageSearch, Truck, HandCoins,
 } from '@lucide/vue';
 import StatusPill from '../Components/StatusPill.vue';
 import { colorOf, date, money } from '../Composables/format';
@@ -26,6 +26,23 @@ const salesCards = computed(() => {
     }
     if (q) {
         out.push({ label: `Devis en attente · ${q.accepted} accepté(s)`, value: q.pending, icon: FileText, color: 'bg-sky-50 text-sky-600', href: route('quotes.index', { status: 'sent' }) });
+    }
+    return out;
+});
+const inv = computed(() => props.widgets?.inventory);
+const inventoryCards = computed(() => {
+    const d = inv.value;
+    if (!d) return [];
+    const out = [];
+    if (d.low_stock !== undefined) {
+        out.push({ label: 'Articles sous le seuil', value: d.low_stock, icon: AlertTriangle, color: d.low_stock ? 'bg-amber-50 text-amber-600' : 'bg-slate-50 text-slate-500', href: route('stock.index', { view: 'low' }) });
+        out.push({ label: 'Pièces à commander', value: d.awaiting_parts, icon: PackageSearch, color: d.awaiting_parts ? 'bg-orange-50 text-orange-600' : 'bg-slate-50 text-slate-500', href: route('purchases.suggestions') });
+    }
+    if (d.open_orders !== undefined) {
+        out.push({ label: d.late_orders ? `Commandes en cours · ${d.late_orders} en retard` : 'Commandes en cours', value: d.open_orders, icon: Truck, color: d.late_orders ? 'bg-red-50 text-red-600' : 'bg-sky-50 text-sky-600', href: route('purchases.index', { status: 'open' }) });
+    }
+    if (d.buybacks_in_stock !== undefined) {
+        out.push({ label: "Appareils d'occasion en stock", value: d.buybacks_in_stock, icon: HandCoins, color: 'bg-violet-50 text-violet-600', href: route('buybacks.index', { status: 'in_stock' }) });
     }
     return out;
 });
@@ -53,8 +70,6 @@ const cards = computed(() => [
 
 const upcoming = [
     { icon: FileCheck2, title: 'Facturation électronique', text: 'Peppol (BE) et Factur-X (FR)' },
-    { icon: Package, title: 'Stock et pièces', text: 'Réservations par ticket, alertes de stock bas' },
-    { icon: ShoppingCart, title: 'Achats et occasion', text: 'Fournisseurs, rachats, TVA sur la marge' },
     { icon: Coins, title: 'Caisse et points', text: 'Ventes au comptoir, fidélité, contrats' },
     { icon: BarChart3, title: 'Statistiques', text: 'Chiffre d\'affaires, techniciens, commissions' },
 ];
@@ -143,6 +158,17 @@ const upcoming = [
             </Link>
         </div>
         <p v-if="sales.invoices?.drafts" class="mt-3 text-sm text-slate-500">{{ sales.invoices.drafts }} facture(s) en brouillon à émettre — <Link :href="route('invoices.index', { view: 'drafts' })" class="link">voir</Link></p>
+    </template>
+    <!-- Stock et achats -->
+    <template v-if="inventoryCards.length">
+        <h2 class="mt-10 mb-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">Stock et achats</h2>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Link v-for="c in inventoryCards" :key="c.label" :href="c.href" class="card group flex items-center gap-4 p-5 transition hover:shadow-md hover:ring-slate-300">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" :class="c.color"><component :is="c.icon" class="h-6 w-6" :stroke-width="1.75" /></div>
+                <div class="min-w-0 flex-1"><div class="text-sm text-slate-500">{{ c.label }}</div><div class="text-2xl font-bold tracking-tight text-slate-900">{{ c.value }}</div></div>
+                <ArrowRight class="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
+            </Link>
+        </div>
     </template>
     <h2 v-if="(w || salesCards.length) && (can('stores.view') || can('users.view'))" class="mt-10 mb-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">Administration</h2>
 

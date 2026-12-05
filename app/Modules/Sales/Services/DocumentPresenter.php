@@ -77,12 +77,13 @@ class DocumentPresenter
     }
 
     /** @return list<string> */
-    public static function mentions(Store $store, string $regime, bool $business): array
+    public static function mentions(Store $store, string $regime, bool $business, bool $margin = false): array
     {
         $country = $store->country();
 
         return array_values(array_filter([
             $country->vatRegimeMention($regime),
+            $margin ? $country->marginSchemeMention() : null,
             ...$country->invoiceMentions($business),
         ]));
     }
@@ -98,7 +99,14 @@ class DocumentPresenter
         $kind = $isInvoice ? $doc->type : 'quote';
         $seller = $frozen ? $doc->seller : self::seller($doc->store);
         $buyer = $frozen ? $doc->buyer : self::buyer($doc->customer);
-        $mentions = $frozen ? ($doc->mentions ?? []) : ($isInvoice ? self::mentions($doc->store, $doc->vat_regime, $business) : array_filter([$doc->store->country()->vatRegimeMention($doc->vat_regime)]));
+        $hasMargin = $doc->lines->contains(fn ($l) => $l->vat_scheme === 'margin');
+        $mentions = $frozen ? ($doc->mentions ?? []) : ($isInvoice
+            ? self::mentions($doc->store, $doc->vat_regime, $business, $hasMargin)
+            : array_filter([$doc->store->country()->vatRegimeMention($doc->vat_regime), $hasMargin ? $doc->store->country()->marginSchemeMention() : null]));
+
+        // Régime de la marge : la TVA comprise dans le prix des biens d'occasion n'est jamais montrée au client.
+        $visible = array_values(array_filter($doc->vat_breakdown ?? [], fn ($g) => empty($g['margin'])));
+        $visibleVat = array_reduce($visible, fn ($c, $g) => $c + (float) $g['vat'], 0.0);
 
         $data = [
             'kind' => $kind,
@@ -122,12 +130,14 @@ class DocumentPresenter
                 'unit_price' => (string) $l->unit_price,
                 'discount_percent' => (string) $l->discount_percent,
                 'vat_rate' => (string) $l->vat_rate,
+                'margin' => $l->vat_scheme === 'margin',
                 'total' => (string) $l->total,
             ])->all(),
-            'total_net' => (string) $doc->total_net,
-            'total_vat' => (string) $doc->total_vat,
+            'has_margin' => $hasMargin,
+            'total_net' => $hasMargin ? number_format((float) $doc->total_gross - $visibleVat, 2, '.', '') : (string) $doc->total_net,
+            'total_vat' => $hasMargin ? number_format($visibleVat, 2, '.', '') : (string) $doc->total_vat,
             'total_gross' => (string) $doc->total_gross,
-            'vat_breakdown' => $doc->vat_breakdown ?? [],
+            'vat_breakdown' => $visible,
             'notes' => $doc->notes,
             'mentions' => array_values($mentions),
             'footer' => $isInvoice ? $settings['invoice_footer'] : $settings['quote_footer'],

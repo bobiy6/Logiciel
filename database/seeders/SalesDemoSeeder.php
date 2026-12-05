@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Modules\Core\Models\Store;
 use App\Modules\Core\Models\User;
+use App\Modules\Inventory\Services\StockService;
 use App\Modules\Sales\Models\Product;
 use App\Modules\Sales\Models\RepairPrice;
 use App\Modules\Sales\Services\InvoiceService;
@@ -16,7 +17,7 @@ use Illuminate\Support\Carbon;
 /** Données de démonstration des ventes : catalogue, grille de tarifs, devis, factures et paiements. */
 class SalesDemoSeeder extends Seeder
 {
-    public function run(Store $store, QuoteService $quotes, InvoiceService $invoices): void
+    public function run(Store $store, QuoteService $quotes, InvoiceService $invoices, StockService $stock): void
     {
         $manager = User::query()->where('email', 'manager@demo.test')->firstOrFail();
 
@@ -34,8 +35,15 @@ class SalesDemoSeeder extends Seeder
         $products = [];
         foreach ($catalogue as [$type, $sku, $name, $category, $brand, $price, $cost]) {
             $products[$sku] = Product::create(['type' => $type, 'sku' => $sku, 'name' => $name, 'category' => $category, 'brand' => $brand,
-                'price' => $price, 'vat_code' => 'standard', 'cost_price' => $cost]);
+                'price' => $price, 'vat_code' => 'standard', 'cost_price' => $cost, 'track_stock' => $type === 'goods']);
         }
+
+        // Stock de départ (il y a deux mois), avant les ventes ci-dessous.
+        Carbon::setTestNow(now()->subDays(60)->setTime(9, 0));
+        foreach (['ECR-IP13' => 3, 'BAT-SGS22' => 2, 'SSD-1TB' => 5, 'CHG-USBC65' => 6, 'VTR-UNIV' => 25] as $sku => $qty) {
+            $stock->move($products[$sku], $store, 'initial', $qty, ['unit_cost' => (string) $products[$sku]->cost_price, 'reference' => 'Stock initial', 'user' => $manager]);
+        }
+        Carbon::setTestNow();
 
         $grid = [
             ['smartphone', 'Apple', 'iPhone 13', 'Remplacement écran', 189, 45, 'ECR-IP13'],

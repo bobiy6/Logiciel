@@ -56,7 +56,9 @@ class DocumentLines
                 'discount_percent' => $line['discount_percent'] ?? 0,
                 'vat_code' => $line['vat_code'],
                 'vat_rate' => $chargesVat ? $rates[$line['vat_code']]['rate'] : '0.00',
-                'unit_cost' => $line['unit_cost'] ?? $product?->getRawOriginal('cost_price'),
+                // Régime de la marge : uniquement pour un bien d'occasion du catalogue, en régime de TVA normal.
+                'vat_scheme' => $chargesVat && $product?->isMargin() ? 'margin' : null,
+                'unit_cost' => $product?->isMargin() ? $product->getRawOriginal('cost_price') : ($line['unit_cost'] ?? $product?->getRawOriginal('cost_price')),
             ];
         }
 

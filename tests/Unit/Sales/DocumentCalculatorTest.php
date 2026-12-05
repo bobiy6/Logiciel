@@ -48,3 +48,19 @@ function bcadd_safe(string $a, string $b): string
 {
     return (string) BigDecimal::of($a)->plus($b);
 }
+
+it('calcule la TVA sur la marge pour les biens d\'occasion', function () {
+    $r = DocumentCalculator::compute([
+        ['quantity' => 1, 'unit_price' => '349', 'vat_rate' => '21', 'vat_scheme' => 'margin', 'unit_cost' => '200'],
+    ], 'gross');
+    expect($r['total_gross'])->toBe('349.00')->and($r['total_vat'])->toBe('25.86')->and($r['total_net'])->toBe('323.14')
+        ->and($r['vat_breakdown'][0]['margin'])->toBeTrue();
+});
+
+it('ne calcule aucune TVA sur une marge négative, même en mode hors TVA', function () {
+    $r = DocumentCalculator::compute([
+        ['quantity' => 1, 'unit_price' => '150', 'vat_rate' => '21', 'vat_scheme' => 'margin', 'unit_cost' => '200'],
+        ['quantity' => 1, 'unit_price' => '100', 'vat_rate' => '21'],
+    ], 'net');
+    expect($r['total_vat'])->toBe('21.00')->and($r['total_gross'])->toBe('271.00');
+});

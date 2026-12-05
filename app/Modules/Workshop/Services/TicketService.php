@@ -7,6 +7,7 @@ use App\Modules\Core\Models\Store;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Sequences\SequenceGenerator;
 use App\Modules\Core\Services\FeatureManager;
+use App\Modules\Workshop\Events\TicketClosed;
 use App\Modules\Workshop\Models\Ticket;
 use App\Modules\Workshop\Models\TicketNote;
 use App\Modules\Workshop\Models\TicketStatus;
@@ -80,6 +81,7 @@ class TicketService
                 $ticket->ready_at = null;
             }
 
+            $wasClosed = (bool) $ticket->closed_at;
             if ($status->is_closed) {
                 if ($status->id === TicketStatus::pickupStatus()?->id) {
                     $ticket->picked_up_at ??= now();
@@ -90,6 +92,10 @@ class TicketService
             }
 
             $ticket->save();
+
+            if ($status->is_closed && ! $wasClosed) {
+                TicketClosed::dispatch($ticket, (bool) $ticket->picked_up_at);
+            }
 
             $shouldNotify = ($notify ?? $status->notify_customer) && ! $status->is_closed;
             $notified = $shouldNotify && $this->notifyCustomer($ticket->fresh(['customer', 'device', 'status', 'store']), $status->customer_message

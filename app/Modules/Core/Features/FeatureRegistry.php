@@ -17,6 +17,7 @@ class FeatureRegistry
             'quotes' => ['label' => 'Devis', 'description' => 'Création de devis et validation en ligne.', 'default' => true],
             'stock' => ['label' => 'Gestion de stock', 'description' => 'Pièces, mouvements, alertes de stock bas.', 'default' => true],
             'purchases' => ['label' => 'Commandes fournisseurs', 'description' => 'Fournisseurs, commandes, réceptions.', 'default' => true],
+            'buybacks' => ['label' => "Rachat d'occasion", 'description' => "Rachat d'appareils aux particuliers, registre de police, revente sous le régime de la marge.", 'default' => true],
             'points' => ['label' => 'Système de points', 'description' => 'Soldes de points, packs, paiement en points.', 'default' => false],
             'contracts' => ['label' => 'Contrats', 'description' => 'Contrats de maintenance et d\'assistance.', 'default' => false],
             'pos' => ['label' => 'Caisse', 'description' => 'Ventes au comptoir, ouverture et clôture de caisse.', 'default' => true],

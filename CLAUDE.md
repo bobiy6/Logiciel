@@ -78,5 +78,8 @@ points, contrats, caisse, portail client. Interface en français.
   depuis un ticket), devis signés en ligne, factures figées (triggers, hash chaîné, `sales:verify`), notes de crédit,
   acomptes, paiements, rappels `sales:send-reminders`, PDF dompdf avec QR de paiement, exports FEC/CSV, VIES).
   Décisions D26–D34.
-- **Prochaine : phase 4 — Stock et achats** (stock par magasin, réservations par ticket, fournisseurs, commandes,
-  rachat d'occasion avec TVA sur la marge, étiquettes code-barres).
+- **Phase 4 — Stock et achats : terminée** (module `app/Modules/Inventory` : stock par magasin avec journal de mouvements
+  en ajout seul et `stock:verify`, réservations de pièces par ticket, fournisseurs, commandes numérotées avec réceptions partielles,
+  suggestions de commande, rachats d'occasion (registre / livre de police) avec TVA sur la marge, étiquettes Code 128, import CSV).
+  Décisions D35–D42. Couplage avec les ventes par événements (`InvoiceIssued`, `TicketClosed`).
+- **Prochaine : phase 5** — caisse (tickets de caisse figés), points de fidélité, contrats, SMS, avis Google, rendez-vous.

@@ -93,6 +93,7 @@ abstract class SalesController extends Controller
             'unit_price' => rtrim(rtrim((string) $l->unit_price, '0'), '.') ?: '0',
             'discount_percent' => (string) (float) $l->discount_percent,
             'vat_code' => $l->vat_code,
+            'vat_scheme' => $l->vat_scheme,
             'unit_cost' => $withCost ? $l->getRawOriginal('unit_cost') : null,
         ])->all();
     }

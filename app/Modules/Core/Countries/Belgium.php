@@ -130,6 +130,21 @@ class Belgium implements CountryPack
             : [];
     }
 
+    public function marginSchemeMention(): string
+    {
+        return "Régime particulier de taxation de la marge bénéficiaire — biens d'occasion (art. 58, § 4, du Code de la TVA). TVA non déductible.";
+    }
+
+    public function buybackRegisterName(): string
+    {
+        return "Registre des achats de biens d'occasion";
+    }
+
+    public function identityDocumentTypes(): array
+    {
+        return ['id_card' => "Carte d'identité (eID)", 'residence_permit' => 'Titre de séjour', 'passport' => 'Passeport', 'driving_license' => 'Permis de conduire'];
+    }
+
     public function vatRegimeMention(string $regime): ?string
     {
         return match ($regime) {

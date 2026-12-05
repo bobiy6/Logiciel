@@ -60,7 +60,7 @@ const exports = computed(() => [
                 <thead class="table-head"><tr><th class="px-6 py-3">Taux / régime</th><th class="px-6 py-3 text-right">Base HTVA</th><th class="px-6 py-3 text-right">TVA</th></tr></thead>
                 <tbody class="divide-y divide-slate-100">
                     <tr v-for="r in summary.vat" :key="r.key">
-                        <td class="px-6 py-3">{{ r.regime === 'normal' ? `${Number(r.rate)} %` : regimeLabels[r.regime] }}</td>
+                        <td class="px-6 py-3">{{ r.regime === 'normal' ? `${Number(r.rate)} %` : r.regime === 'margin' ? `Régime de la marge ${Number(r.rate)} %` : regimeLabels[r.regime] }}</td>
                         <td class="px-6 py-3 text-right tabular-nums">{{ money(r.base) }}</td>
                         <td class="px-6 py-3 text-right tabular-nums">{{ money(r.vat) }}</td>
                     </tr>

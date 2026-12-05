@@ -14,6 +14,10 @@ const subjects = {
     invoices: 'Facture',
     credit_notes: 'Note de crédit',
     payments: 'Paiement',
+    suppliers: 'Fournisseur',
+    purchase_orders: 'Commande fournisseur',
+    buybacks: 'Rachat',
+    ticket_parts: 'Pièce de ticket',
 };
 
 const events = {
@@ -52,6 +56,16 @@ const specific = {
     'credit_notes.issued': ['Note de crédit émise', 'amber'],
     'accounting.exported': ['Export comptable', 'slate'],
     'settings.sales_updated': ['Réglages des ventes modifiés', 'sky'],
+    'settings.inventory_updated': ['Réglages du stock modifiés', 'sky'],
+    'stock.adjusted': ['Stock corrigé', 'amber'],
+    'stock.transferred': ['Stock transféré', 'sky'],
+    'stock.exported': ['Stock exporté', 'slate'],
+    'stock.imported': ['Stock importé', 'emerald'],
+    'purchases.ordered': ['Commande envoyée au fournisseur', 'sky'],
+    'purchases.cancelled': ['Commande fournisseur annulée', 'red'],
+    'purchases.received': ['Livraison réceptionnée', 'emerald'],
+    'buybacks.identity_viewed': ["Identité d'un vendeur consultée", 'amber'],
+    'buybacks.exported': ['Registre des rachats exporté', 'slate'],
 };
 
 export function auditLabel(action) {

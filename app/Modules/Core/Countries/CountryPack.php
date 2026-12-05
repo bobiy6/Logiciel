@@ -76,6 +76,15 @@ interface CountryPack
     /** Mention obligatoire selon le régime de TVA (franchise, autoliquidation, export). */
     public function vatRegimeMention(string $regime): ?string;
 
+    /** Mention obligatoire quand la facture contient des biens d'occasion vendus sous le régime de la marge. */
+    public function marginSchemeMention(): string;
+
+    /** Nom du registre légal des rachats d'objets d'occasion. */
+    public function buybackRegisterName(): string;
+
+    /** @return array<string, string> pièces d'identité acceptées pour un rachat */
+    public function identityDocumentTypes(): array;
+
     /** Référence de paiement à indiquer sur un virement (ex. communication structurée belge). */
     public function paymentReference(string $documentNumber, int $year, int $sequence, int $storeId): string;
 

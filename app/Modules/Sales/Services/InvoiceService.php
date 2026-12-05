@@ -7,6 +7,7 @@ use App\Modules\Core\Models\Store;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Sequences\SequenceGenerator;
 use App\Modules\Core\Services\FeatureManager;
+use App\Modules\Sales\Events\InvoiceIssued;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\Payment;
 use App\Modules\Sales\Models\Quote;
@@ -139,14 +140,31 @@ class InvoiceService
 
         $mode = $ticket->customer->type === 'company' ? 'net' : 'gross';
         $lines = [];
-        if ((float) $ticket->estimated_price > 0) {
-            $lines[] = [
+        $extraGross = 0.0;
+        // Pièces prévues pour le ticket (module Stock) : facturées au prix du catalogue.
+        foreach (app()->tagged('sales.ticket_lines') as $provider) {
+            foreach ($provider->linesFor($ticket) as $line) {
+                $extraGross += (float) $line['quantity'] * (float) $line['unit_price_gross'];
+                $lines[] = [
+                    'product_id' => $line['product_id'] ?? null,
+                    'product_type' => $line['product_type'],
+                    'description' => $line['description'],
+                    'quantity' => $line['quantity'],
+                    'unit_price' => DocumentCalculator::convertUnitPrice($line['unit_price_gross'], VatRates::rate($ticket->store, $line['vat_code']), 'gross', $mode),
+                    'vat_code' => $line['vat_code'],
+                ];
+            }
+        }
+        // Main-d'œuvre = prix estimé moins les pièces déjà listées.
+        $labour = round((float) $ticket->estimated_price - $extraGross, 2);
+        if ($labour > 0) {
+            array_unshift($lines, [
                 'product_type' => 'service',
-                'description' => "Réparation {$ticket->device->label} (ticket {$ticket->number})",
+                'description' => ($extraGross > 0 ? "Main-d'œuvre — réparation " : 'Réparation ')."{$ticket->device->label} (ticket {$ticket->number})",
                 'quantity' => 1,
-                'unit_price' => DocumentCalculator::convertUnitPrice((string) $ticket->estimated_price, VatRates::rate($ticket->store, 'standard'), 'gross', $mode),
+                'unit_price' => DocumentCalculator::convertUnitPrice((string) $labour, VatRates::rate($ticket->store, 'standard'), 'gross', $mode),
                 'vat_code' => 'standard',
-            ];
+            ]);
         }
 
         return $this->createDraft([
@@ -240,7 +258,7 @@ class InvoiceService
                 'due_date' => $invoice->isCreditNote() ? null : (($invoice->due_date && $invoice->due_date->gte($today)) ? $invoice->due_date : $today->copy()->addDays($terms))->toDateString(),
                 'seller' => DocumentPresenter::seller($store),
                 'buyer' => DocumentPresenter::buyer($invoice->customer),
-                'mentions' => DocumentPresenter::mentions($store, $invoice->vat_regime, $business),
+                'mentions' => DocumentPresenter::mentions($store, $invoice->vat_regime, $business, $invoice->lines->contains(fn ($l) => $l->vat_scheme === 'margin')),
                 'payment_reference' => $invoice->isCreditNote() ? null : $country->paymentReference($seq['formatted'], $seq['year'], $seq['number'], $store->id),
                 'rules_version' => $country->rulesVersion(),
                 'issued_at' => now(),
@@ -262,6 +280,8 @@ class InvoiceService
             if ($invoice->quote_id && ! $invoice->is_deposit && $invoice->type === 'invoice') {
                 Quote::whereKey($invoice->quote_id)->update(['status' => 'invoiced']);
             }
+
+            InvoiceIssued::dispatch($invoice);
 
             $this->audit->log($invoice->isCreditNote() ? 'credit_notes.issued' : 'invoices.issued', $invoice, null, [
                 'number' => $invoice->number, 'total_gross' => (string) $invoice->total_gross, 'hash' => $invoice->hash,
@@ -285,7 +305,10 @@ class InvoiceService
             'total_net' => number_format((float) $invoice->total_net, 2, '.', ''),
             'total_vat' => number_format((float) $invoice->total_vat, 2, '.', ''),
             'total_gross' => number_format((float) $invoice->total_gross, 2, '.', ''),
-            'lines' => $invoice->lines->map(fn ($l) => [$l->description, (string) $l->quantity, (string) $l->unit_price, (string) $l->vat_rate, (string) $l->total])->all(),
+            'lines' => $invoice->lines->map(fn ($l) => array_merge(
+                [$l->description, (string) $l->quantity, (string) $l->unit_price, (string) $l->vat_rate, (string) $l->total],
+                $l->vat_scheme ? [$l->vat_scheme] : [],
+            ))->all(),
         ];
 
         return hash('sha256', json_encode(self::canonical($payload), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));

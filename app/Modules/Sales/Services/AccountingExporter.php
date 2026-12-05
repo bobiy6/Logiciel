@@ -49,8 +49,13 @@ class AccountingExporter
         $rates = [];
         foreach ($docs as $doc) {
             foreach ($doc->vat_breakdown ?? [] as $row) {
-                $key = $doc->vat_regime === 'normal' ? $row['rate'] : $doc->vat_regime;
-                $rates[$key] ??= ['key' => $key, 'rate' => $row['rate'], 'regime' => $doc->vat_regime, 'base' => 0.0, 'vat' => 0.0];
+                $regime = ! empty($row['margin']) ? 'margin' : $doc->vat_regime;
+                $key = match ($regime) {
+                    'normal' => $row['rate'],
+                    'margin' => 'margin '.$row['rate'],
+                    default => $regime,
+                };
+                $rates[$key] ??= ['key' => $key, 'rate' => $row['rate'], 'regime' => $regime, 'base' => 0.0, 'vat' => 0.0];
                 $rates[$key]['base'] += self::sign($doc) * (float) $row['base'];
                 $rates[$key]['vat'] += self::sign($doc) * (float) $row['vat'];
             }
@@ -163,7 +168,7 @@ class AccountingExporter
                     continue;
                 }
                 [$d, $c] = $dc(abs((float) $row['vat']), (float) $row['vat'] < 0);
-                $lines[] = $entry($acc, 'Ventes', $doc->number, $date, $accounts['vat_collected'], 'TVA collectée '.$row['rate'].' %', '', '', $doc->number, $label, $d, $c, $valid);
+                $lines[] = $entry($acc, 'Ventes', $doc->number, $date, $accounts['vat_collected'], 'TVA collectée '.$row['rate'].' %'.(! empty($row['margin']) ? ' (marge)' : ''), '', '', $doc->number, $label, $d, $c, $valid);
             }
         }
 

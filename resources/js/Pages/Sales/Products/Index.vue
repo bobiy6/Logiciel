@@ -11,8 +11,8 @@ import Toggle from '../../../Components/Toggle.vue';
 import { useAuth } from '../../../Composables/useAuth';
 import { money } from '../../../Composables/format';
 
-const props = defineProps({ products: Object, filters: Object, types: Object, vatRates: Array, canViewCost: Boolean });
-const { can } = useAuth();
+const props = defineProps({ products: Object, filters: Object, types: Object, vatRates: Array, vatSchemes: Object, suppliers: { type: Array, default: () => [] }, canViewCost: Boolean });
+const { can, feature } = useAuth();
 const f = reactive({ search: props.filters.search ?? '', type: props.filters.type ?? '', inactive: props.filters.inactive ?? '' });
 let t;
 const apply = () => router.get(route('products.index'), Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });
@@ -20,7 +20,7 @@ watch(() => f.search, () => { clearTimeout(t); t = setTimeout(apply, 300); });
 watch(() => [f.type, f.inactive], apply);
 
 const editing = ref(null);
-const form = useForm({ type: 'goods', name: '', sku: '', barcode: '', description: '', category: '', brand: '', price: '', vat_code: 'standard', cost_price: '', is_active: true });
+const form = useForm({ type: 'goods', name: '', sku: '', barcode: '', description: '', category: '', brand: '', price: '', vat_code: 'standard', cost_price: '', is_active: true, track_stock: true, vat_scheme: 'normal', supplier_id: null, supplier_sku: '' });
 function open(p = null) {
     editing.value = p ?? {};
     form.clearErrors();
@@ -28,6 +28,7 @@ function open(p = null) {
         type: p?.type ?? 'goods', name: p?.name ?? '', sku: p?.sku ?? '', barcode: p?.barcode ?? '', description: p?.description ?? '',
         category: p?.category ?? '', brand: p?.brand ?? '', price: p?.price ?? '', vat_code: p?.vat_code ?? 'standard',
         cost_price: p?.cost_price ?? '', is_active: p?.is_active ?? true,
+        track_stock: p?.track_stock ?? true, vat_scheme: p?.vat_scheme ?? 'normal', supplier_id: p?.supplier_id ?? null, supplier_sku: p?.supplier_sku ?? '',
     });
 }
 function save() {
@@ -37,6 +38,7 @@ function save() {
 function destroy(p) {
     if (window.confirm(`Retirer « ${p.name} » du catalogue ?`)) router.delete(route('products.destroy', p.id), { preserveScroll: true });
 }
+const stockLow = (p) => p.stock_min !== null && p.stock_min !== undefined && Number(p.stock_quantity ?? 0) - Number(p.stock_reserved ?? 0) <= Number(p.stock_min);
 const rateOf = (code) => props.vatRates.find((r) => r.code === code)?.rate;
 const margin = (p) => (p.cost_price && Number(p.price) ? Number(p.price) / (1 + Number(rateOf(p.vat_code) ?? 0) / 100) - Number(p.cost_price) : null);
 </script>
@@ -60,7 +62,7 @@ const margin = (p) => (p.cost_price && Number(p.price) ? Number(p.price) / (1 + 
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
-                <thead class="table-head"><tr><th class="px-6 py-3">Article</th><th class="px-6 py-3">Catégorie</th><th class="px-6 py-3 text-right">Prix TVAC</th><th v-if="canViewCost" class="px-6 py-3 text-right">Achat HTVA</th><th v-if="canViewCost" class="px-6 py-3 text-right">Marge HTVA</th><th class="px-6 py-3"></th></tr></thead>
+                <thead class="table-head"><tr><th class="px-6 py-3">Article</th><th class="px-6 py-3">Catégorie</th><th v-if="feature('stock')" class="px-6 py-3 text-right">Stock</th><th class="px-6 py-3 text-right">Prix TVAC</th><th v-if="canViewCost" class="px-6 py-3 text-right">Achat HTVA</th><th v-if="canViewCost" class="px-6 py-3 text-right">Marge HTVA</th><th class="px-6 py-3"></th></tr></thead>
                 <tbody class="divide-y divide-slate-100">
                     <tr v-for="p in products.data" :key="p.id" class="hover:bg-slate-50/70" :class="{ 'opacity-50': !p.is_active }">
                         <td class="px-6 py-3">
@@ -74,7 +76,14 @@ const margin = (p) => (p.cost_price && Number(p.price) ? Number(p.price) / (1 + 
                                 </div>
                             </div>
                         </td>
-                        <td class="px-6 py-3 text-slate-600">{{ p.category || '—' }}</td>
+                        <td class="px-6 py-3 text-slate-600">{{ p.category || '—' }}<Badge v-if="p.vat_scheme === 'margin'" color="violet" class="ml-2">Occasion</Badge></td>
+                        <td v-if="feature('stock')" class="px-6 py-3 text-right tabular-nums">
+                            <template v-if="p.type === 'goods' && p.track_stock">
+                                <Link :href="route('stock.show', p.id)" class="font-semibold" :class="stockLow(p) ? 'text-amber-600' : 'text-slate-900'">{{ Number(p.stock_quantity ?? 0) }}</Link>
+                                <div v-if="Number(p.stock_reserved)" class="text-xs text-slate-400">{{ Number(p.stock_reserved) }} réservé(s)</div>
+                            </template>
+                            <span v-else class="text-slate-300">—</span>
+                        </td>
                         <td class="px-6 py-3 text-right font-semibold tabular-nums">{{ money(p.price) }}<div class="text-xs font-normal text-slate-400">TVA {{ rateOf(p.vat_code) }} %</div></td>
                         <td v-if="canViewCost" class="px-6 py-3 text-right text-slate-600 tabular-nums">{{ p.cost_price ? money(p.cost_price) : '—' }}</td>
                         <td v-if="canViewCost" class="px-6 py-3 text-right tabular-nums" :class="margin(p) > 0 ? 'text-emerald-700' : 'text-slate-400'">{{ margin(p) !== null ? money(margin(p)) : '—' }}</td>
@@ -110,6 +119,12 @@ const margin = (p) => (p.cost_price && Number(p.price) ? Number(p.price) / (1 + 
             <div><label class="label" for="p-barcode">Code-barres</label><input id="p-barcode" v-model="form.barcode" class="input" /></div>
             <div><label class="label" for="p-brand">Marque</label><input id="p-brand" v-model="form.brand" class="input" /></div>
             <div><label class="label" for="p-cat">Catégorie</label><input id="p-cat" v-model="form.category" class="input" placeholder="Écrans, batteries, accessoires…" /></div>
+            <template v-if="form.type === 'goods'">
+                <div v-if="suppliers.length"><label class="label" for="p-sup">Fournisseur habituel</label><select id="p-sup" v-model="form.supplier_id" class="input"><option :value="null">—</option><option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option></select></div>
+                <div v-if="suppliers.length"><label class="label" for="p-ssku">Référence chez le fournisseur</label><input id="p-ssku" v-model="form.supplier_sku" class="input" /></div>
+                <div class="sm:col-span-2"><label class="label" for="p-scheme">Régime de TVA</label><select id="p-scheme" v-model="form.vat_scheme" class="input"><option v-for="(label, k) in vatSchemes" :key="k" :value="k">{{ label }}</option></select><p v-if="form.vat_scheme === 'margin'" class="mt-1 text-xs text-slate-500">TVA calculée sur la marge (prix de vente − prix d'achat), non détaillée sur la facture.</p></div>
+                <div v-if="feature('stock')" class="sm:col-span-2"><Toggle v-model="form.track_stock" label="Suivi en stock" description="Quantités par magasin, réservations pour les tickets, alertes de stock bas." /></div>
+            </template>
             <div class="sm:col-span-2"><label class="label" for="p-desc">Description</label><textarea id="p-desc" v-model="form.description" rows="2" class="input" /></div>
             <div class="sm:col-span-2"><Toggle v-model="form.is_active" label="Article actif" description="Un article inactif n'est plus proposé dans les devis et factures." /></div>
         </div>

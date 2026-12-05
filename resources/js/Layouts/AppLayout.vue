@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Building2, CheckCircle2, ChevronDown, AlertCircle, LayoutDashboard, LogOut, Menu, Package, Receipt,
-    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart, Smartphone, Plus, FileText, BookOpenCheck, Calculator, BadgeEuro,
+    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart, Smartphone, Plus, FileText, BookOpenCheck, Calculator, BadgeEuro, Truck, HandCoins, Boxes,
 } from '@lucide/vue';
 import Avatar from '../Components/Avatar.vue';
 import { useAuth } from '../Composables/useAuth';
@@ -34,8 +34,15 @@ const navigation = computed(() => [
             { label: 'Factures', route: 'invoices.index', icon: Receipt, show: can('invoices.view') || can('credit_notes.view') },
             { label: 'Catalogue', route: 'products.index', icon: BookOpenCheck, show: can('products.view') },
             { label: 'Comptabilité', route: 'accounting.index', icon: Calculator, show: can('accounting.view') },
-            { label: 'Stock', icon: Package, soon: true, show: true },
-            { label: 'Achats', icon: ShoppingCart, soon: true, show: true },
+        ],
+    },
+    {
+        section: 'Stock et achats',
+        items: [
+            { label: 'Stock', route: 'stock.index', icon: Package, show: can('stock.view') && feature('stock') },
+            { label: 'Commandes', route: 'purchases.index', icon: ShoppingCart, show: can('purchases.view') && feature('purchases') },
+            { label: 'Fournisseurs', route: 'suppliers.index', icon: Truck, show: can('suppliers.view') && feature('purchases') },
+            { label: 'Rachats', route: 'buybacks.index', icon: HandCoins, show: can('buybacks.view') && feature('buybacks') },
         ],
     },
     {
@@ -47,6 +54,7 @@ const navigation = computed(() => [
             { label: 'Grades et permissions', route: 'roles.index', icon: ShieldCheck, show: can('roles.view') },
             { label: "Réglages de l'atelier", route: 'workshop.settings', icon: Wrench, show: can('ticket_statuses.view') },
             { label: 'Réglages des ventes', route: 'sales.settings', icon: BadgeEuro, show: can('settings.view') },
+            { label: 'Réglages du stock', route: 'inventory.settings', icon: Boxes, show: can('settings.view') && (feature('stock') || feature('buybacks')) },
             { label: 'Options', route: 'features.edit', icon: SlidersHorizontal, show: can('features.view') },
             { label: "Journal d'audit", route: 'audit.index', icon: ScrollText, show: can('audit.view') },
         ],

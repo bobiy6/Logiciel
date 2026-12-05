@@ -55,7 +55,7 @@ const num = (v, d = 2) => new Intl.NumberFormat('fr-BE', { maximumFractionDigits
             <ul class="mt-4 divide-y divide-slate-100 border-y border-slate-100 sm:hidden">
                 <li v-for="(l, i) in doc.lines" :key="i" class="py-3">
                     <div class="flex justify-between gap-3"><span class="whitespace-pre-line">{{ l.description }}</span><span class="shrink-0 font-medium tabular-nums">{{ money(l.total) }}</span></div>
-                    <div class="mt-1 text-xs text-slate-500 tabular-nums">{{ num(l.quantity, 3) }} × {{ money(l.unit_price) }}<template v-if="Number(l.discount_percent)"> · remise {{ num(l.discount_percent) }} %</template> · TVA {{ num(l.vat_rate) }} %</div>
+                    <div class="mt-1 text-xs text-slate-500 tabular-nums">{{ num(l.quantity, 3) }} × {{ money(l.unit_price) }}<template v-if="Number(l.discount_percent)"> · remise {{ num(l.discount_percent) }} %</template> · {{ l.margin ? 'Régime de la marge' : `TVA ${num(l.vat_rate)} %` }}</div>
                 </li>
             </ul>
             <div class="mt-4 hidden overflow-x-auto sm:block">
@@ -76,7 +76,7 @@ const num = (v, d = 2) => new Intl.NumberFormat('fr-BE', { maximumFractionDigits
                             <td class="px-3 py-2.5 text-right tabular-nums">{{ num(l.quantity, 3) }}</td>
                             <td class="px-3 py-2.5 text-right tabular-nums">{{ money(l.unit_price) }}</td>
                             <td v-if="hasDiscount" class="px-3 py-2.5 text-right tabular-nums">{{ Number(l.discount_percent) ? num(l.discount_percent) + ' %' : '' }}</td>
-                            <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{{ num(l.vat_rate) }} %</td>
+                            <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{{ l.margin ? 'Marge' : `${num(l.vat_rate)} %` }}</td>
                             <td class="px-3 py-2.5 text-right font-medium tabular-nums">{{ money(l.total) }}</td>
                         </tr>
                     </tbody>
@@ -85,20 +85,24 @@ const num = (v, d = 2) => new Intl.NumberFormat('fr-BE', { maximumFractionDigits
 
             <div class="mt-6 grid gap-6 sm:grid-cols-2">
                 <div>
-                    <table class="text-xs text-slate-600">
+                    <table v-if="doc.vat_breakdown.length" class="text-xs text-slate-600">
                         <thead><tr class="text-slate-400"><th class="pr-6 text-left font-medium">Taux</th><th class="pr-6 text-right font-medium">Base HTVA</th><th class="text-right font-medium">TVA</th></tr></thead>
                         <tbody>
                             <tr v-for="r in doc.vat_breakdown" :key="r.rate"><td class="pr-6">{{ num(r.rate) }} %</td><td class="pr-6 text-right tabular-nums">{{ money(r.base) }}</td><td class="text-right tabular-nums">{{ money(r.vat) }}</td></tr>
                         </tbody>
                     </table>
+                    <p v-if="doc.has_margin" class="mt-2 text-xs text-slate-500">Biens d'occasion : prix toutes taxes comprises, TVA non mentionnée (régime de la marge).</p>
                     <div v-if="doc.qr" class="mt-4 flex items-center gap-3">
                         <img :src="doc.qr" alt="QR code de paiement" class="h-24 w-24" />
                         <p class="text-xs text-slate-500">Scannez avec votre application bancaire pour payer {{ money(doc.balance) }} par virement.</p>
                     </div>
                 </div>
                 <dl class="space-y-1 sm:ml-auto sm:w-72">
-                    <div class="flex justify-between text-slate-600"><dt>Total HTVA</dt><dd class="tabular-nums">{{ money(doc.total_net) }}</dd></div>
-                    <div class="flex justify-between text-slate-600"><dt>TVA</dt><dd class="tabular-nums">{{ money(doc.total_vat) }}</dd></div>
+                    <template v-if="!doc.has_margin">
+                        <div class="flex justify-between text-slate-600"><dt>Total HTVA</dt><dd class="tabular-nums">{{ money(doc.total_net) }}</dd></div>
+                        <div class="flex justify-between text-slate-600"><dt>TVA</dt><dd class="tabular-nums">{{ money(doc.total_vat) }}</dd></div>
+                    </template>
+                    <div v-else-if="Number(doc.total_vat)" class="flex justify-between text-slate-600"><dt>Dont TVA (hors occasion)</dt><dd class="tabular-nums">{{ money(doc.total_vat) }}</dd></div>
                     <div class="flex justify-between border-t-2 border-slate-900 pt-2 text-base font-bold text-slate-900"><dt>Total TVAC</dt><dd class="tabular-nums">{{ money(doc.total_gross) }}</dd></div>
                     <template v-if="doc.kind === 'invoice' && !doc.is_draft && (Number(doc.amount_paid) || Number(doc.amount_credited))">
                         <div v-if="Number(doc.amount_paid)" class="flex justify-between text-slate-600"><dt>Déjà payé</dt><dd class="tabular-nums">− {{ money(doc.amount_paid) }}</dd></div>

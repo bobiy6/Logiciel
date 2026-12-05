@@ -65,6 +65,9 @@ class PermissionRegistry
             'stock' => self::module('Stock', 'Stock et achats', ['view', 'update', 'export'], ['adjust' => 'Corriger un stock']),
             'suppliers' => self::module('Fournisseurs', 'Stock et achats', $crud),
             'purchases' => self::module('Commandes fournisseurs', 'Stock et achats', $crudx, ['receive' => 'Réceptionner']),
+            'buybacks' => self::module("Rachats d'occasion", 'Stock et achats', ['view', 'create', 'export'], [
+                'view_identity' => "Voir la pièce d'identité du vendeur",
+            ]),
 
             // Points, contrats, caisse (phase 5)
             'points' => self::module('Points', 'Fidélité et contrats', ['view', 'export'], ['adjust' => 'Ajouter / retirer des points']),

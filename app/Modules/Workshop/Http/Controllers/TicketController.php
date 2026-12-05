@@ -7,6 +7,7 @@ use App\Modules\Core\Audit\AuditLogger;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\FeatureManager;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Inventory\Support\TicketParts;
 use App\Modules\Sales\Support\SalesDocuments;
 use App\Modules\Workshop\Models\Customer;
 use App\Modules\Workshop\Models\Device;
@@ -148,6 +149,7 @@ class TicketController extends Controller
 
         return Inertia::render('Workshop/Tickets/Show', [
             'documents' => SalesDocuments::for($request->user(), 'ticket_id', $ticket->id),
+            'parts' => TicketParts::for($request->user(), $ticket),
             'ticket' => $ticket->toArray() + [
                 'has_unlock_code' => $ticket->hasUnlockCode(),
                 'has_intake_signature' => (bool) $ticket->intake_signature_path,

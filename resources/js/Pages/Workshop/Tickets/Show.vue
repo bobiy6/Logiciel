@@ -13,6 +13,7 @@ import SignaturePad from '../../../Components/SignaturePad.vue';
 import ChecklistEditor from '../../../Components/ChecklistEditor.vue';
 import Toggle from '../../../Components/Toggle.vue';
 import SalesDocumentsCard from '../../../Components/SalesDocumentsCard.vue';
+import TicketPartsCard from '../../../Components/TicketPartsCard.vue';
 import { formatDateTime, useAuth } from '../../../Composables/useAuth';
 import { api } from '../../../Composables/api';
 import { colorOf, date, duration, money, priorityStyles, relative } from '../../../Composables/format';
@@ -21,6 +22,7 @@ const props = defineProps({
     ticket: Object, device: Object, notes: Array, history: Array, attachments: Array, time: Object,
     statuses: Array, technicians: Array, priorities: Object, unlockTypes: Object, checklistStates: Object,
     documents: { type: Object, default: null },
+    parts: { type: Array, default: null },
 });
 const { can } = useAuth();
 const t = computed(() => props.ticket);
@@ -304,6 +306,8 @@ const remove = () => window.confirm(`Supprimer le ticket ${t.value.number} ?`) &
                     </div>
                 </div>
             </section>
+
+            <TicketPartsCard v-if="parts" :parts="parts" :ticket-id="ticket.id" :closed="closed" />
 
             <SalesDocumentsCard v-if="documents" :documents="documents" :ticket-id="ticket.id" />
 
