@@ -61,11 +61,11 @@
 
 ## Feuille de route
 1. Socle : Laravel, Docker, script d'installation, CI, organisations, magasins, utilisateurs, grades, permissions, journal d'audit.
-2. Atelier : clients, appareils, tickets, statuts, notes et messages, bon de dépôt avec QR code, e-mails automatiques, portail client.
-3. Ventes : catalogue, devis avec signature, factures, notes de crédit, paiements, rappels, PDF, exports comptables.
-4. Stock et achats : pièces, mouvements, réservations, fournisseurs, commandes, réceptions.
-5. Points, contrats et caisse.
-6. Packs pays et finitions : règles Belgique et France, Peppol, facture électronique française, caisse française, tableau de bord, statistiques, sauvegardes.
+2. Atelier : clients, appareils, tickets, statuts, notes et messages, bon de dépôt avec QR code, e-mails automatiques, portail client. Ajouts : code de déverrouillage chiffré, checklist et photos d'entrée, signature sur tablette, garantie de réparation, temps passé, recherche par série/IMEI, relance des appareils non récupérés, import CSV des clients, interface téléphone.
+3. Ventes : catalogue, devis avec signature, factures, notes de crédit, paiements, rappels, PDF, exports comptables. Ajout : grille de tarifs par modèle.
+4. Stock et achats : pièces, mouvements, réservations, fournisseurs, commandes, réceptions. Ajouts : rachat et revente d'occasion (TVA sur la marge), étiquettes code-barres, suggestion de commande, import du stock.
+5. Points, contrats et caisse. Ajouts : SMS et WhatsApp, demande d'avis Google, prise de rendez-vous en ligne.
+6. Packs pays et finitions : règles Belgique et France, Peppol, facture électronique française, caisse française, tableau de bord, statistiques, sauvegardes. Ajout : objectifs et commissions.
 La phase 6 doit être relue par un comptable belge et un comptable français avant la vente.
 
 ## Questions encore ouvertes (pose-les-moi quand elles deviennent bloquantes)

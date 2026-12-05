@@ -116,3 +116,31 @@ Script d'installation 100 % automatique, lancé en une seule commande sur un ser
 3. Il fait tout seul : récupération du code, configuration, création de la base, migrations, données de départ, certificat HTTPS, e-mail de test, démarrage des services.
 4. Il affiche à la fin l'adresse du logiciel et les identifiants du manager.
 Il doit aussi tourner sans question à partir d'un fichier de configuration, pouvoir être relancé sans rien casser, et fournir une commande de mise à jour et une commande de sauvegarde et restauration.
+
+## Ajouts demandés le 5 décembre 2026
+Fonctions ajoutées au cahier des charges après la phase 1 (la phase de réalisation est indiquée entre crochets).
+
+### Atelier
+- **Code ou schéma de déverrouillage** de l'appareil : saisi au dépôt, stocké chiffré, visible seulement avec un droit dédié (chaque consultation est journalisée), effacé automatiquement à la clôture du ticket. [Phase 2]
+- **Checklist d'entrée** paramétrable par type d'appareil (écran fissuré, rayures, boutons, batterie gonflée, accessoires laissés…) et **photos** prises à la tablette ou au téléphone au dépôt, jointes au ticket et au bon de dépôt. [Phase 2]
+- **Signature du client sur tablette** au dépôt (acceptation des conditions et de l'état constaté) et à la restitution. [Phase 2]
+- **Garantie de réparation** : durée paramétrable par type de réparation ; un appareil qui revient pendant la garantie est signalé automatiquement « sous garantie » et lié au ticket d'origine. [Phase 2]
+- **Temps passé** par technicien sur chaque ticket (minuteur démarrer / pause / arrêter, saisie manuelle possible). [Phase 2]
+- **Recherche par numéro de série ou IMEI** donnant tout l'historique de l'appareil. [Phase 2]
+
+### Communication
+- **SMS et WhatsApp** « votre appareil est prêt » (et autres changements de statut), en plus de l'e-mail, via un fournisseur configurable. [Phase 2 pour l'e-mail, SMS/WhatsApp en option phase 5]
+- **Demande d'avis Google** envoyée automatiquement après la restitution (lien paramétrable par magasin, seulement si le client a accepté d'être contacté). [Phase 5]
+- **Prise de rendez-vous en ligne** depuis le portail ou le site du magasin (créneaux par magasin, confirmation et rappel). [Phase 5]
+- **Relance des appareils non récupérés** après 30, 60 et 90 jours (délais paramétrables), avec mention des conditions d'abandon. [Phase 2]
+
+### Commerce
+- **Rachat et revente d'occasion** : fiche de rachat (identité du vendeur, pièce d'identité, numéro de série/IMEI, prix, signature), registre de police, revente avec **régime de TVA sur la marge** (Belgique et France). [Phase 4, règles validées par un comptable en phase 6]
+- **Étiquettes code-barres** pour les pièces, les appareils en stock et les tickets (impression sur imprimante d'étiquettes). [Phase 4]
+- **Alerte de stock bas** (déjà prévue) avec suggestion de commande fournisseur. [Phase 4]
+- **Grille de tarifs par modèle** (ex. « écran iPhone 13 = 129 € ») : devis en un clic depuis le ticket, pièces associées réservées automatiquement. [Phase 3]
+
+### Gestion
+- **Objectifs et commissions** des vendeurs et techniciens (par chiffre d'affaires, marge ou nombre de réparations, par période). [Phase 6]
+- **Utilisation sur téléphone** pour les techniciens (interface adaptée, photo directe depuis l'appareil) ; application installable (PWA). [Phase 2 puis au fil des phases]
+- **Import depuis l'ancien logiciel** : clients et appareils (CSV / Excel) avec aperçu, détection des doublons et rapport d'erreurs ; puis pièces et fournisseurs. [Phase 2 pour les clients, phase 4 pour le stock]

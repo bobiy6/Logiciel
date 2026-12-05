@@ -43,6 +43,12 @@ Mettre à jour à chaque phase.
   exigée. À confirmer, car cela implique un coût et un délai de certification.
 - **Taux de TVA** pré-remplis (BE 21/12/6/0, FR 20/10/5,5/2,1/0) : à vérifier, en particulier
   les éventuelles modifications belges de 2026.
+- **Rachat d'occasion** : régime de TVA sur la marge (BE art. 58 §4 CTVA, FR art. 297 A CGI),
+  mentions obligatoires sur facture, tenue d'un registre de police / livre de police (objets
+  mobiliers d'occasion) et conservation de la pièce d'identité du vendeur : à valider avant la phase 4.
+- **RGPD** : code de déverrouillage (donnée sensible, chiffrée, effacée à la clôture), photos des
+  appareils (peuvent montrer des données personnelles), demande d'avis Google et SMS/WhatsApp
+  (consentement explicite du client), durée de conservation des pièces d'identité.
 - Validation des numéros : BCE (modulo 97), SIREN/SIRET (Luhn), clé TVA FR — contrôle de forme
   seulement ; la vérification VIES arrivera en phase 2.
 

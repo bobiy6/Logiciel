@@ -69,7 +69,9 @@ points, contrats, caisse, portail client. Interface en français.
 
 ## Phase en cours
 - **Phase 1 — Socle : terminée**, en attente de validation (organisations, magasins, utilisateurs,
-  grades et permissions fines, journal d'audit, Docker, install.sh/manage.sh, CI, 87 tests).
+  grades et permissions fines, journal d'audit, Docker, install.sh/manage.sh, CI, 88 tests). Interface refaite (style pro).
 - **Prochaine : phase 2 — Atelier** (clients, appareils, tickets, statuts, notes/messages, bon de
-  dépôt QR, e-mails automatiques, portail client). Questions à trancher avant : voir
+  dépôt QR, e-mails automatiques, portail client) + ajouts du 5/12/2026 (déverrouillage chiffré,
+  checklist et photos, signature tablette, garantie, temps passé, IMEI, relances, import CSV) —
+  voir la fin de `docs/CAHIER_DES_CHARGES.md`. Questions à trancher avant : voir
   `docs/DECISIONS.md` (Q2 néerlandais, Q4 plusieurs appareils par ticket).
