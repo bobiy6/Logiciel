@@ -23,7 +23,7 @@ defineProps({
             :required="required"
             :autocomplete="autocomplete"
             class="input"
-            :class="{ 'border-red-400': error }"
+            :class="{ 'ring-red-400 focus:ring-red-500': error }"
             :aria-invalid="!!error"
         />
     </FormField>

@@ -21,7 +21,7 @@ class StoreController extends Controller
     {
         return Inertia::render('Core/Stores/Index', [
             'stores' => Store::query()->withTrashed()->orderBy('name')
-                ->get(['id', 'code', 'name', 'country_code', 'city', 'vat_number', 'is_active', 'deleted_at']),
+                ->get(['id', 'code', 'name', 'country_code', 'street', 'postal_code', 'city', 'email', 'phone', 'vat_number', 'is_active', 'deleted_at']),
         ]);
     }
 
