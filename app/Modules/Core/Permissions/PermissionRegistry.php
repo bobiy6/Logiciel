@@ -72,11 +72,14 @@ class PermissionRegistry
             // Points, contrats, caisse (phase 5)
             'points' => self::module('Points', 'Fidélité et contrats', ['view', 'export'], ['adjust' => 'Ajouter / retirer des points']),
             'contracts' => self::module('Contrats', 'Fidélité et contrats', $crudx),
-            'pos' => self::module('Caisse', 'Caisse', ['view', 'create'], [
+            'pos' => self::module('Caisse', 'Caisse', ['view', 'create', 'export'], [
                 'open' => 'Ouvrir une caisse',
                 'close' => 'Clôturer une caisse',
                 'cash_movement' => 'Entrées / sorties d\'espèces',
+                'manage' => 'Gérer les caisses (création, réglages)',
             ]),
+            'messages' => self::module('SMS et WhatsApp', 'Relation client', ['view'], ['send' => 'Envoyer un SMS / WhatsApp']),
+            'appointments' => self::module('Rendez-vous', 'Relation client', $crud),
 
             // Rapports (phase 6)
             'reports' => self::module('Tableau de bord et rapports', 'Rapports', ['view', 'export'], ['financial' => 'Rapports financiers']),

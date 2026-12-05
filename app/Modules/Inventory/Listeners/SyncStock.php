@@ -6,6 +6,7 @@ use App\Modules\Core\Services\FeatureManager;
 use App\Modules\Inventory\Models\Buyback;
 use App\Modules\Inventory\Models\TicketPart;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\Pos\Events\PosSaleCompleted;
 use App\Modules\Sales\Events\InvoiceIssued;
 use App\Modules\Sales\Models\Product;
 use App\Modules\Workshop\Events\TicketClosed;
@@ -85,6 +86,33 @@ class SyncStock
         return max(0, $qty);
     }
 
+    /** Ticket de caisse : sortie immédiate du stock (remboursement : retour en stock). */
+    public function handlePosSale(PosSaleCompleted $event): void
+    {
+        $sale = $event->sale;
+        if (! $this->features->enabled('stock')) {
+            return;
+        }
+        $sale->loadMissing(['lines', 'store']);
+        $products = Product::withTrashed()->whereIn('id', $sale->lines->pluck('product_id')->filter())->get()->keyBy('id');
+        $options = ['source' => $sale, 'reference' => $sale->label(), 'user' => $sale->user];
+        foreach ($sale->lines as $line) {
+            $product = $products->get($line->product_id);
+            if (! $product || ! $product->track_stock) {
+                continue;
+            }
+            $qty = (float) $line->quantity;
+            $this->stock->move($product, $sale->store, $qty < 0 ? 'return' : 'sale', -$qty, $options);
+            if ($qty > 0) {
+                Buyback::where('product_id', $product->id)->where('status', 'in_stock')->get()
+                    ->each(fn (Buyback $b) => $b->forceFill(['status' => 'sold', 'sold_pos_sale_id' => $sale->id, 'sold_at' => now()])->save());
+            } else {
+                Buyback::where('product_id', $product->id)->where('status', 'sold')->where('sold_pos_sale_id', $sale->refunded_sale_id)->get()
+                    ->each(fn (Buyback $b) => $b->forceFill(['status' => 'in_stock', 'sold_pos_sale_id' => null, 'sold_at' => null])->save());
+            }
+        }
+    }
+
     public function handleTicketClosed(TicketClosed $event): void
     {
         if (! $this->features->enabled('stock')) {
@@ -104,6 +132,7 @@ class SyncStock
         return [
             InvoiceIssued::class => 'handleInvoiceIssued',
             TicketClosed::class => 'handleTicketClosed',
+            PosSaleCompleted::class => 'handlePosSale',
         ];
     }
 }

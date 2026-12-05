@@ -8,6 +8,9 @@ const subjects = {
     tickets: 'Ticket',
     ticket_statuses: 'Statut',
     devices: 'Appareil',
+    contracts: 'Contrat',
+    registers: 'Caisse',
+    appointments: 'Rendez-vous',
     products: 'Article',
     repair_prices: 'Tarif de réparation',
     quotes: 'Devis',
@@ -66,6 +69,25 @@ const specific = {
     'purchases.received': ['Livraison réceptionnée', 'emerald'],
     'buybacks.identity_viewed': ["Identité d'un vendeur consultée", 'amber'],
     'buybacks.exported': ['Registre des rachats exporté', 'slate'],
+    'points.adjusted': ['Points ajustés manuellement', 'amber'],
+    'points.exported': ['Points exportés', 'slate'],
+    'settings.points_updated': ['Réglages des points modifiés', 'sky'],
+    'contracts.invoiced': ['Contrat facturé', 'emerald'],
+    'contracts.renewed': ['Contrat reconduit', 'emerald'],
+    'contracts.expired': ['Contrat expiré', 'amber'],
+    'contracts.sent': ['Contrat envoyé au client', 'sky'],
+    'contracts.usage_deleted': ['Temps de contrat supprimé', 'red'],
+    'contracts.exported': ['Contrats exportés', 'slate'],
+    'pos.opened': ['Caisse ouverte', 'emerald'],
+    'pos.closed': ['Caisse clôturée (Z)', 'sky'],
+    'pos.cash_movement': ["Mouvement d'espèces", 'amber'],
+    'pos.refunded': ['Vente remboursée en caisse', 'red'],
+    'pos.reprinted': ['Ticket de caisse réimprimé (duplicata)', 'amber'],
+    'pos.exported': ['Archive de caisse exportée', 'slate'],
+    'messages.sent': ['SMS envoyé', 'sky'],
+    'settings.messaging_updated': ['Réglages SMS et avis modifiés', 'sky'],
+    'settings.appointments_updated': ['Réglages des rendez-vous modifiés', 'sky'],
+    'appointments.cancelled_by_customer': ['Rendez-vous annulé par le client', 'amber'],
 };
 
 export function auditLabel(action) {
@@ -73,7 +95,7 @@ export function auditLabel(action) {
     const [prefix, event] = action.split('.');
     if (subjects[prefix] && events[event]) {
         const word = events[event][0];
-        const feminine = ['Organisation', 'Facture', 'Note de crédit'].includes(subjects[prefix]);
+        const feminine = ['Organisation', 'Facture', 'Note de crédit', 'Caisse'].includes(subjects[prefix]);
         return { label: `${subjects[prefix]} ${feminine ? word + 'e' : word}`, color: events[event][1] };
     }
     return { label: action, color: 'slate' };

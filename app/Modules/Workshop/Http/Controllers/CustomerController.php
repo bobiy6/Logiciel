@@ -3,7 +3,9 @@
 namespace App\Modules\Workshop\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Contracts\Support\CustomerContracts;
 use App\Modules\Core\Audit\AuditLogger;
+use App\Modules\Loyalty\Support\CustomerPoints;
 use App\Modules\Sales\Support\SalesDocuments;
 use App\Modules\Workshop\Models\Customer;
 use App\Modules\Workshop\Models\Device;
@@ -74,6 +76,8 @@ class CustomerController extends Controller
 
         return Inertia::render('Workshop/Customers/Show', [
             'documents' => SalesDocuments::for($request->user(), 'customer_id', $customer->id),
+            'points' => CustomerPoints::for($request->user(), $customer),
+            'contracts' => CustomerContracts::for($request->user(), $customer),
             'customer' => array_merge($customer->toArray(), ['notes' => $canNotes ? $customer->notes : null]),
             'devices' => $customer->devices()->withCount('tickets')->latest()->get()->map(fn (Device $d) => $this->deviceSummary($d) + ['tickets_count' => $d->tickets_count]),
             'tickets' => $customer->tickets()->with(['status:id,name,color', 'device:id,type,brand,model'])->latest()->limit(50)

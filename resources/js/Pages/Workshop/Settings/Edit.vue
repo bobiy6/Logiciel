@@ -13,7 +13,7 @@ import { useAuth } from '../../../Composables/useAuth';
 import { colorOf } from '../../../Composables/format';
 
 const props = defineProps({ settings: Object, statuses: Array, colors: Array });
-const { can } = useAuth();
+const { can, feature } = useAuth();
 const form = useForm({ ...props.settings, reminder_days: [...props.settings.reminder_days] });
 const remindersText = ref(props.settings.reminder_days.join(', '));
 function save() {
@@ -22,11 +22,11 @@ function save() {
 }
 
 const editing = ref(null);
-const statusForm = useForm({ name: '', color: 'slate', is_default: false, is_ready: false, is_closed: false, notify_customer: false, customer_message: '' });
+const statusForm = useForm({ name: '', color: 'slate', is_default: false, is_ready: false, is_closed: false, notify_customer: false, customer_message: '', notify_sms: false, sms_message: '' });
 function openStatus(s = null) {
     editing.value = s ?? 'new';
-    Object.assign(statusForm, s ? { name: s.name, color: s.color, is_default: s.is_default, is_ready: s.is_ready, is_closed: s.is_closed, notify_customer: s.notify_customer, customer_message: s.customer_message ?? '' }
-        : { name: '', color: 'slate', is_default: false, is_ready: false, is_closed: false, notify_customer: false, customer_message: '' });
+    Object.assign(statusForm, s ? { name: s.name, color: s.color, is_default: s.is_default, is_ready: s.is_ready, is_closed: s.is_closed, notify_customer: s.notify_customer, customer_message: s.customer_message ?? '', notify_sms: !!s.notify_sms, sms_message: s.sms_message ?? '' }
+        : { name: '', color: 'slate', is_default: false, is_ready: false, is_closed: false, notify_customer: false, customer_message: '', notify_sms: false, sms_message: '' });
     statusForm.clearErrors();
 }
 function saveStatus() {
@@ -57,6 +57,7 @@ const removeStatus = (s) => window.confirm(`Supprimer le statut « ${s.name} » 
                     <span v-if="s.is_ready" class="inline-flex items-center gap-1"><PackageCheck class="h-3 w-3 text-emerald-500" /> Prêt (relances)</span>
                     <span v-if="s.is_closed" class="inline-flex items-center gap-1"><CheckCircle2 class="h-3 w-3 text-violet-500" /> Clôture</span>
                     <span v-if="s.notify_customer" class="inline-flex items-center gap-1"><Bell class="h-3 w-3 text-brand-500" /> E-mail au client</span>
+                    <span v-if="s.notify_sms && feature('sms')" class="inline-flex items-center gap-1"><Bell class="h-3 w-3 text-emerald-500" /> SMS</span>
                 </div>
                 <span class="text-xs text-slate-400">{{ s.tickets_count }} ticket(s)</span>
                 <button v-if="can('ticket_statuses.update')" type="button" class="btn-icon" aria-label="Modifier" @click="openStatus(s)"><Pencil class="h-4 w-4" /></button>
@@ -102,6 +103,13 @@ const removeStatus = (s) => window.confirm(`Supprimer le statut « ${s.name} » 
             <FormField v-if="statusForm.notify_customer" id="s_msg" label="Message envoyé au client">
                 <textarea id="s_msg" v-model="statusForm.customer_message" rows="3" class="input" />
             </FormField>
+            <template v-if="feature('sms')">
+                <Toggle v-model="statusForm.notify_sms" label="Prévenir le client par SMS / WhatsApp" description="Uniquement si le client a accepté d'être contacté par SMS." />
+                <FormField v-if="statusForm.notify_sms" id="s_sms" label="Texte du SMS (160 caractères conseillés)">
+                    <textarea id="s_sms" v-model="statusForm.sms_message" rows="2" maxlength="320" class="input" placeholder="Bonjour {prenom}, votre {appareil} est prêt. {magasin}" />
+                    <p class="mt-1 text-xs text-slate-500">{{ statusForm.sms_message.length }} caractère(s). Variables : {prenom}, {appareil}, {numero}, {statut}, {magasin}, {lien}.</p>
+                </FormField>
+            </template>
         </div>
         <template #footer>
             <button type="button" class="btn-secondary" @click="editing = null">Annuler</button>

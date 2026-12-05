@@ -25,7 +25,7 @@ class VerifyInvoicesCommand extends Command
 
         foreach ($organizations as $organization) {
             $context->run($organization, function () use (&$errors) {
-                Invoice::issued()->with('lines')->orderBy('store_id')->orderBy('type')->orderBy('issued_at')->orderBy('id')->get()
+                Invoice::issued()->with('lines')->orderBy('store_id')->orderBy('type')->orderBy('year')->orderBy('sequence')->get()
                     ->groupBy(fn ($i) => $i->store_id.'|'.$i->type)
                     ->each(function ($docs) use (&$errors) {
                         $previous = null;

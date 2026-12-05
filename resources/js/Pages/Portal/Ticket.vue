@@ -1,11 +1,12 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { CheckCircle2, Clock, FileText, Receipt, MapPin, MessageSquare, PackageCheck, Phone, Send, ShieldCheck, Smartphone, Wrench } from '@lucide/vue';
+import { CheckCircle2, Clock, FileText, Receipt, MapPin, MessageSquare, PackageCheck, Phone, Send, ShieldCheck, Smartphone, Wrench, Coins, FileSignature } from '@lucide/vue';
 import { colorOf, date, money } from '../../Composables/format';
 import { formatDateTime } from '../../Composables/useAuth';
+import { hours } from '../../Composables/contracts';
 
-const props = defineProps({ ticket: Object, history: Array, messages: Array, store: Object, documents: Object });
+const props = defineProps({ ticket: Object, history: Array, messages: Array, store: Object, documents: Object, account: { type: Object, default: null }, bookingUrl: { type: String, default: null } });
 const page = usePage();
 const form = useForm({ body: '' });
 const send = () => form.post(route('portal.message', props.ticket.token), { preserveScroll: true, onSuccess: () => form.reset() });
@@ -48,6 +49,23 @@ const headline = computed(() => (props.ticket.picked_up_at ? 'Appareil récupér
                 <p class="text-sm whitespace-pre-line text-slate-700">{{ ticket.problem }}</p>
                 <template v-if="ticket.diagnosis"><h3 class="mt-4 mb-1 text-sm font-semibold text-slate-900">Diagnostic</h3><p class="text-sm whitespace-pre-line text-slate-700">{{ ticket.diagnosis }}</p></template>
             </section>
+
+            <section v-if="account?.points || account?.contracts?.length" class="card space-y-4 p-6">
+                <h2 class="font-semibold text-slate-900">Mon compte client</h2>
+                <div v-if="account.points" class="flex items-center gap-3 rounded-xl bg-violet-50 p-4">
+                    <Coins class="h-6 w-6 text-violet-600" />
+                    <div><div class="font-semibold text-violet-900">{{ account.points.balance.toLocaleString('fr-BE') }} point(s)</div><div class="text-sm text-violet-800">soit {{ money(account.points.balance * account.points.value) }} à utiliser en magasin</div></div>
+                </div>
+                <a v-for="c in account.contracts" :key="c.number" :href="c.url" class="flex items-center gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 hover:bg-slate-100">
+                    <FileSignature class="h-5 w-5 text-brand-600" />
+                    <div class="min-w-0 flex-1"><div class="font-medium text-slate-900">{{ c.title }}</div><div class="text-sm text-slate-500">Contrat {{ c.number }} · jusqu'au {{ date(c.ends_on) }}<span v-if="c.remaining !== null"> · reste {{ hours(Math.max(0, c.remaining)) }}</span></div></div>
+                </a>
+            </section>
+
+            <a v-if="bookingUrl" :href="bookingUrl" class="card flex items-center justify-between gap-3 p-5 transition hover:bg-slate-50">
+                <span><span class="block font-semibold text-slate-900">Prendre rendez-vous</span><span class="text-sm text-slate-500">Réservez votre passage en magasin, sans attente.</span></span>
+                <span class="btn-primary">Réserver</span>
+            </a>
 
             <section v-if="documents?.quotes?.length || documents?.invoices?.length" class="card p-6">
                 <h2 class="card-title mb-4">Devis et factures</h2>

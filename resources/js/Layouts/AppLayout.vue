@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Building2, CheckCircle2, ChevronDown, AlertCircle, LayoutDashboard, LogOut, Menu, Package, Receipt,
-    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart, Smartphone, Plus, FileText, BookOpenCheck, Calculator, BadgeEuro, Truck, HandCoins, Boxes,
+    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart, Smartphone, Plus, FileText, BookOpenCheck, Calculator, BadgeEuro, Truck, HandCoins, Boxes, MonitorSmartphone, Coins, FileSignature, CalendarDays, MessageSquareText,
 } from '@lucide/vue';
 import Avatar from '../Components/Avatar.vue';
 import { useAuth } from '../Composables/useAuth';
@@ -34,6 +34,21 @@ const navigation = computed(() => [
             { label: 'Factures', route: 'invoices.index', icon: Receipt, show: can('invoices.view') || can('credit_notes.view') },
             { label: 'Catalogue', route: 'products.index', icon: BookOpenCheck, show: can('products.view') },
             { label: 'Comptabilité', route: 'accounting.index', icon: Calculator, show: can('accounting.view') },
+        ],
+    },
+    {
+        section: 'Caisse et fidélité',
+        items: [
+            { label: 'Caisse', route: 'pos.terminal', match: 'pos.*', icon: MonitorSmartphone, show: can('pos.view') && feature('pos') },
+            { label: 'Points', route: 'points.index', icon: Coins, show: can('points.view') && feature('points') },
+            { label: 'Contrats', route: 'contracts.index', icon: FileSignature, show: can('contracts.view') && feature('contracts') },
+        ],
+    },
+    {
+        section: 'Relation client',
+        items: [
+            { label: 'Rendez-vous', route: 'appointments.index', icon: CalendarDays, show: can('appointments.view') && feature('appointments') },
+            { label: 'SMS et avis', route: 'messages.index', icon: MessageSquareText, show: can('messages.view') && (feature('sms') || feature('reviews')) },
         ],
     },
     {
@@ -117,9 +132,9 @@ function switchStore(event) {
                                 v-else
                                 :href="route(item.route)"
                                 class="group flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"
-                                :class="isActive(item.route) ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'"
+                                :class="isActive(item.match ?? item.route) ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'"
                             >
-                                <component :is="item.icon" class="h-[18px] w-[18px]" :class="isActive(item.route) ? 'text-brand-400' : 'text-slate-400 group-hover:text-slate-200'" :stroke-width="1.75" />
+                                <component :is="item.icon" class="h-[18px] w-[18px]" :class="isActive(item.match ?? item.route) ? 'text-brand-400' : 'text-slate-400 group-hover:text-slate-200'" :stroke-width="1.75" />
                                 {{ item.label }}
                             </Link>
                         </li>

@@ -14,6 +14,8 @@ import ChecklistEditor from '../../../Components/ChecklistEditor.vue';
 import Toggle from '../../../Components/Toggle.vue';
 import SalesDocumentsCard from '../../../Components/SalesDocumentsCard.vue';
 import TicketPartsCard from '../../../Components/TicketPartsCard.vue';
+import TicketContractCard from '../../../Components/TicketContractCard.vue';
+import TicketSmsCard from '../../../Components/TicketSmsCard.vue';
 import { formatDateTime, useAuth } from '../../../Composables/useAuth';
 import { api } from '../../../Composables/api';
 import { colorOf, date, duration, money, priorityStyles, relative } from '../../../Composables/format';
@@ -23,6 +25,8 @@ const props = defineProps({
     statuses: Array, technicians: Array, priorities: Object, unlockTypes: Object, checklistStates: Object,
     documents: { type: Object, default: null },
     parts: { type: Array, default: null },
+    contracts: { type: Object, default: null },
+    messages: { type: Object, default: null },
 });
 const { can } = useAuth();
 const t = computed(() => props.ticket);
@@ -307,6 +311,8 @@ const remove = () => window.confirm(`Supprimer le ticket ${t.value.number} ?`) &
                 </div>
             </section>
 
+            <TicketSmsCard v-if="messages" :messages="messages" :ticket-id="ticket.id" />
+            <TicketContractCard v-if="contracts" :contracts="contracts" :ticket-id="ticket.id" :can-update="can('tickets.update') && !closed" />
             <TicketPartsCard v-if="parts" :parts="parts" :ticket-id="ticket.id" :closed="closed" />
 
             <SalesDocumentsCard v-if="documents" :documents="documents" :ticket-id="ticket.id" />

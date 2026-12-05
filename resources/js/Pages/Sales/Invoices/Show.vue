@@ -9,7 +9,7 @@ import { useAuth } from '../../../Composables/useAuth';
 import { date, money, relative } from '../../../Composables/format';
 import { invoiceBadge } from '../../../Composables/sales';
 
-const props = defineProps({ invoice: Object, document: Object, paymentMethods: Object, cashLimit: String });
+const props = defineProps({ invoice: Object, document: Object, paymentMethods: Object, cashLimit: String, points: { type: Object, default: null } });
 const { can } = useAuth();
 const inv = computed(() => props.invoice);
 const isCredit = computed(() => inv.value.type === 'credit_note');
@@ -161,6 +161,11 @@ const cashWarning = computed(() => payForm.method === 'cash' && props.cashLimit 
                 </label>
             </div>
             <p v-if="payForm.errors.method" class="mt-1 text-sm text-red-600">{{ payForm.errors.method }}</p>
+            <div v-if="points && payForm.method === 'points'" class="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
+                Solde du client : <strong>{{ points.balance }} point(s)</strong> ({{ money(points.balance * points.value) }}).
+                Payable en points sur cette facture : <strong>{{ money(points.eligible) }}</strong>.
+                <button v-if="points.eligible > 0" type="button" class="link ml-1" @click="payForm.amount = Math.min(points.eligible, points.balance * points.value, Number(inv.balance)).toFixed(2)">Utiliser le maximum</button>
+            </div>
         </div>
         <div class="mt-4">
             <label class="label" for="pay-ref">Référence <span class="font-normal text-slate-400">(facultatif)</span></label>

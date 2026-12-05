@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Modules\Loyalty\Support\InvoicePoints;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\Payment;
 use App\Modules\Sales\Services\DocumentPresenter;
@@ -102,8 +103,9 @@ class InvoiceController extends SalesController
                 ]) : null,
             ],
             'document' => DocumentPresenter::present($invoice),
-            'paymentMethods' => InvoiceService::paymentMethods($invoice->store),
+            'paymentMethods' => InvoiceService::paymentMethods($invoice->store, (bool) $invoice->customer_id),
             'cashLimit' => $invoice->store->country()->cashPaymentLimit(),
+            'points' => InvoicePoints::for($invoice),
         ]);
     }
 

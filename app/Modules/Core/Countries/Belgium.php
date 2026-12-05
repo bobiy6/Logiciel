@@ -180,4 +180,14 @@ class Belgium implements CountryPack
     {
         return 'BE-2026.2';
     }
+
+    public function phonePrefix(): string
+    {
+        return '32';
+    }
+
+    public function posReceiptMentions(): array
+    {
+        return ['Ticket de caisse — ne tient pas lieu de facture. Facture sur demande.'];
+    }
 }

@@ -4,14 +4,15 @@ Application web (Belgique et France) : clients, tickets de réparation, devis, f
 achats, points, contrats, caisse et portail client. Fonctionne installée chez un seul magasin
 ou en hébergement SaaS multi-organisations (même code).
 
-> **État : phases 1 (socle), 2 (atelier), 3 (ventes) et 4 (stock et achats) terminées.** Organisations, magasins, utilisateurs,
+> **État : phases 1 (socle), 2 (atelier), 3 (ventes), 4 (stock et achats) et 5 (caisse et relation client) terminées.** Organisations, magasins, utilisateurs,
 > grades et permissions, journal d'audit, installation automatique, CI ; clients, appareils,
 > tickets de réparation, bon de dépôt avec QR, portail de suivi client, e-mails automatiques,
 > signatures, photos, garantie, temps passé, relances, import CSV ; catalogue, grille de tarifs,
 > devis signés en ligne, factures figées et numérotées sans trou, notes de crédit, acomptes,
 > paiements, rappels, PDF avec QR de paiement, exports comptables (FEC, CSV) ; stock par magasin,
 > pièces réservées par ticket, fournisseurs et commandes, rachats d'occasion avec TVA sur la marge,
-> étiquettes code-barres, import du stock. Voir la
+> étiquettes code-barres, import du stock ; caisse (douchette, ticket ou facture, rapports X/Z),
+> points de fidélité, contrats de maintenance, SMS/WhatsApp, demandes d'avis Google, rendez-vous en ligne. Voir la
 > [feuille de route](docs/ARCHITECTURE.md#feuille-de-route).
 
 Documentation : [cahier des charges](docs/CAHIER_DES_CHARGES.md) ·
@@ -69,9 +70,15 @@ et les données de départ ne sont appliquées qu'une fois.
 | Vérifier l'intégrité du journal d'audit | `sudo /opt/atelier/scripts/manage.sh artisan audit:verify` |
 | Vérifier l'intégrité des factures | `sudo /opt/atelier/scripts/manage.sh artisan sales:verify` |
 | Vérifier le stock (niveaux = journal des mouvements) | `sudo /opt/atelier/scripts/manage.sh artisan stock:verify` |
+| Vérifier la caisse (tickets et clôtures Z chaînés) | `sudo /opt/atelier/scripts/manage.sh artisan pos:verify` |
+| Vérifier les soldes de points | `sudo /opt/atelier/scripts/manage.sh artisan points:verify` |
 
 Les sauvegardes contiennent la clé de chiffrement (`APP_KEY`) : copiez-les hors du serveur et
 protégez-les. Le tableau de bord des files d'attente (Horizon) est sur `/horizon` (managers uniquement).
+
+Les SMS ne partent réellement qu'avec un fournisseur configuré (Paramètres › SMS et avis) ; le jeton est
+chiffré en base, il ne se met jamais dans `.env` ni dans Git. Caisse en France : la certification NF525 n'est pas
+encore obtenue (voir D46 dans `docs/DECISIONS.md`).
 
 ---
 

@@ -24,7 +24,9 @@ class FeatureRegistry
             'payment_cash' => ['label' => 'Paiement en espèces', 'description' => 'Autoriser le paiement en espèces.', 'default' => true],
             'payment_card' => ['label' => 'Paiement par carte', 'description' => 'Autoriser le paiement par carte.', 'default' => true],
             'payment_transfer' => ['label' => 'Paiement par virement', 'description' => 'Autoriser le paiement par virement.', 'default' => true],
-            'sms' => ['label' => 'Notifications SMS', 'description' => 'Envoi de SMS (prévu pour plus tard).', 'default' => false],
+            'sms' => ['label' => 'SMS et WhatsApp', 'description' => 'Messages « appareil prêt » et changements de statut par SMS ou WhatsApp (fournisseur à configurer).', 'default' => false],
+            'reviews' => ['label' => 'Demandes d\'avis Google', 'description' => 'Après le retrait, invitation à laisser un avis (clients ayant accepté d\'être contactés).', 'default' => false],
+            'appointments' => ['label' => 'Rendez-vous en ligne', 'description' => 'Prise de rendez-vous depuis le portail ou le site du magasin, confirmation et rappel.', 'default' => false],
         ];
     }
 

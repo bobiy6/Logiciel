@@ -3,8 +3,11 @@
 namespace App\Modules\Workshop\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Appointments\Support\AppointmentSettings;
+use App\Modules\Contracts\Models\Contract;
 use App\Modules\Core\Services\FeatureManager;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Loyalty\Support\PointsSettings;
 use App\Modules\Sales\Support\SalesDocuments;
 use App\Modules\Workshop\Models\Ticket;
 use App\Modules\Workshop\Models\TicketNote;
@@ -47,7 +50,16 @@ class PortalController extends Controller
             'messages' => $ticket->notes()->whereIn('type', TicketNote::PUBLIC_TYPES)->oldest()->get()
                 ->map(fn (TicketNote $n) => ['from' => $n->type === 'from_customer' ? 'customer' : 'store', 'body' => $n->body, 'at' => $n->created_at]),
             'documents' => SalesDocuments::forPortal($ticket),
+            'account' => [
+                'points' => app(FeatureManager::class)->enabled('points') && (float) $ticket->customer->points_balance != 0.0
+                    ? ['balance' => (float) $ticket->customer->points_balance, 'value' => PointsSettings::value()] : null,
+                'contracts' => app(FeatureManager::class)->enabled('contracts')
+                    ? Contract::where('customer_id', $ticket->customer_id)->where('status', 'active')->orderBy('ends_on')->get()
+                        ->map(fn (Contract $c) => ['number' => $c->number, 'title' => $c->title, 'ends_on' => $c->ends_on->toDateString(), 'remaining' => $c->remainingMinutes(), 'url' => route('portal.contract', $c->public_token)])->all()
+                    : [],
+            ],
             'store' => $ticket->store->only(['name', 'street', 'postal_code', 'city', 'phone', 'email', 'website']),
+            'bookingUrl' => $this->bookingUrl($ticket),
         ]);
     }
 
@@ -73,5 +85,15 @@ class PortalController extends Controller
         abort_unless(app(FeatureManager::class)->enabled('portal'), 404);
 
         return $ticket;
+    }
+
+    private function bookingUrl(Ticket $ticket): ?string
+    {
+        if (! app(FeatureManager::class)->enabled('appointments')) {
+            return null;
+        }
+        $settings = AppointmentSettings::for($ticket->store);
+
+        return $settings['enabled'] ? route('booking.show', $settings['public_key']) : null;
     }
 }

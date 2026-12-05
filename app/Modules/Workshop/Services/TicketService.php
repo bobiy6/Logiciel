@@ -8,6 +8,7 @@ use App\Modules\Core\Models\User;
 use App\Modules\Core\Sequences\SequenceGenerator;
 use App\Modules\Core\Services\FeatureManager;
 use App\Modules\Workshop\Events\TicketClosed;
+use App\Modules\Workshop\Events\TicketStatusChanged;
 use App\Modules\Workshop\Models\Ticket;
 use App\Modules\Workshop\Models\TicketNote;
 use App\Modules\Workshop\Models\TicketStatus;
@@ -108,6 +109,7 @@ class TicketService
                 'user_id' => $user?->id,
                 'customer_notified' => $notified,
             ]);
+            TicketStatusChanged::dispatch($ticket, $status, $notify);
 
             return $ticket;
         });

@@ -8,6 +8,8 @@ use App\Modules\Core\Models\User;
 use App\Modules\Core\Sequences\SequenceGenerator;
 use App\Modules\Core\Services\FeatureManager;
 use App\Modules\Sales\Events\InvoiceIssued;
+use App\Modules\Sales\Events\PaymentDeleted;
+use App\Modules\Sales\Events\PaymentRecorded;
 use App\Modules\Sales\Models\Invoice;
 use App\Modules\Sales\Models\Payment;
 use App\Modules\Sales\Models\Quote;
@@ -377,7 +379,7 @@ class InvoiceService
                 throw ValidationException::withMessages(['amount' => 'Le montant doit être compris entre 0,01 € et le solde ('.number_format((float) $invoice->balance(), 2, ',', ' ').' €).']);
             }
 
-            $methods = self::paymentMethods($invoice->store);
+            $methods = self::paymentMethods($invoice->store, true);
             if (! isset($methods[$data['method']])) {
                 throw ValidationException::withMessages(['method' => 'Moyen de paiement non disponible.']);
             }
@@ -403,6 +405,7 @@ class InvoiceService
 
             $invoice->amount_paid = (string) BigDecimal::of((string) $invoice->amount_paid)->plus($payment->amount);
             $this->refreshPaymentStatus($invoice);
+            PaymentRecorded::dispatch($payment, $invoice);
 
             return $payment;
         });
@@ -413,6 +416,7 @@ class InvoiceService
         DB::transaction(function () use ($payment) {
             $invoice = Invoice::lockForUpdate()->findOrFail($payment->invoice_id);
             $payment->delete();
+            PaymentDeleted::dispatch($payment, $invoice);
             $invoice->amount_paid = (string) BigDecimal::of((string) $invoice->amount_paid)->minus((string) $payment->amount);
             $this->refreshPaymentStatus($invoice);
         });
@@ -431,12 +435,13 @@ class InvoiceService
     }
 
     /** @return array<string, string> moyens de paiement du pays, filtrés par les options activées */
-    public static function paymentMethods(Store $store): array
+    public static function paymentMethods(Store $store, bool $withPoints = false): array
     {
         $features = app(FeatureManager::class);
 
         return collect($store->country()->paymentMethods())
             ->filter(fn ($label, $key) => ! in_array($key, ['cash', 'card', 'transfer'], true) || $features->enabled("payment_{$key}"))
+            ->when($withPoints && $features->enabled('points'), fn ($c) => $c->put('points', 'Points'))
             ->all();
     }
 

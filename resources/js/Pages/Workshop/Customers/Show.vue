@@ -9,10 +9,12 @@ import EmptyState from '../../../Components/EmptyState.vue';
 import Modal from '../../../Components/Modal.vue';
 import DeviceFields from '../../../Components/DeviceFields.vue';
 import SalesDocumentsCard from '../../../Components/SalesDocumentsCard.vue';
+import PointsCard from '../../../Components/PointsCard.vue';
+import ContractsCard from '../../../Components/ContractsCard.vue';
 import { useAuth } from '../../../Composables/useAuth';
 import { date } from '../../../Composables/format';
 
-const props = defineProps({ customer: Object, devices: Array, tickets: Array, deviceTypes: Object, documents: { type: Object, default: null } });
+const props = defineProps({ customer: Object, devices: Array, tickets: Array, deviceTypes: Object, documents: { type: Object, default: null }, points: { type: Object, default: null }, contracts: { type: Object, default: null } });
 const { can } = useAuth();
 const adding = ref(false);
 const deviceForm = useForm({ type: 'smartphone', brand: '', model: '', serial_number: '', imei: '', color: '' });
@@ -61,6 +63,8 @@ const remove = () => window.confirm('Supprimer ce client ? Son historique reste 
                 <h2 class="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-800"><StickyNote class="h-4 w-4" /> Note interne</h2>
                 <p class="text-sm whitespace-pre-line text-slate-700">{{ customer.notes }}</p>
             </section>
+            <ContractsCard v-if="contracts" :contracts="contracts" :customer-id="customer.id" />
+            <PointsCard v-if="points" :points="points" :customer-id="customer.id" />
             <SalesDocumentsCard v-if="documents" :documents="documents" :customer-id="customer.id" />
         </div>
 

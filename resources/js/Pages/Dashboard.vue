@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
-    Activity, AlertTriangle, ArrowRight, Clock, PackageCheck, Plus, Receipt, ShieldCheck, Store, Ticket, UserPlus, Users, Coins, BarChart3, Wrench, FileText, Euro, CircleAlert, FileCheck2, PackageSearch, Truck, HandCoins,
+    Activity, AlertTriangle, ArrowRight, Clock, PackageCheck, Plus, Receipt, ShieldCheck, Store, Ticket, UserPlus, Users, Coins, BarChart3, Wrench, FileText, Euro, CircleAlert, FileCheck2, PackageSearch, Truck, HandCoins, MonitorSmartphone, CalendarDays, FileSignature,
 } from '@lucide/vue';
 import StatusPill from '../Components/StatusPill.vue';
 import { colorOf, date, money } from '../Composables/format';
@@ -46,6 +46,22 @@ const inventoryCards = computed(() => {
     }
     return out;
 });
+const p5 = computed(() => props.widgets?.pos);
+const phase5Cards = computed(() => {
+    const d = p5.value;
+    if (!d) return [];
+    const out = [];
+    if (d.pos_today !== undefined) {
+        out.push({ label: d.pos_open_sessions ? `Caisse du jour · ${d.pos_open_sessions} caisse(s) ouverte(s)` : 'Caisse du jour · fermée', value: money(d.pos_today), icon: MonitorSmartphone, color: 'bg-emerald-50 text-emerald-600', href: route('pos.terminal') });
+    }
+    if (d.appointments_today !== undefined) {
+        out.push({ label: "Rendez-vous aujourd'hui", value: d.appointments_today, icon: CalendarDays, color: 'bg-sky-50 text-sky-600', href: route('appointments.index') });
+    }
+    if (d.contracts_expiring !== undefined) {
+        out.push({ label: 'Contrats à échéance (30 j)', value: d.contracts_expiring, icon: FileSignature, color: d.contracts_expiring ? 'bg-amber-50 text-amber-600' : 'bg-slate-50 text-slate-500', href: route('contracts.index') });
+    }
+    return out;
+});
 const maxStatus = computed(() => Math.max(1, ...(w.value?.by_status ?? []).map((s) => s.count)));
 const workshopCards = computed(() => w.value ? [
     { label: 'Réparations en cours', value: w.value.open, icon: Wrench, color: 'bg-brand-50 text-brand-600', query: { view: 'open' } },
@@ -70,8 +86,8 @@ const cards = computed(() => [
 
 const upcoming = [
     { icon: FileCheck2, title: 'Facturation électronique', text: 'Peppol (BE) et Factur-X (FR)' },
-    { icon: Coins, title: 'Caisse et points', text: 'Ventes au comptoir, fidélité, contrats' },
     { icon: BarChart3, title: 'Statistiques', text: 'Chiffre d\'affaires, techniciens, commissions' },
+    { icon: ShieldCheck, title: 'Sauvegardes et finitions', text: 'Relecture comptable BE et FR, objectifs' },
 ];
 </script>
 
@@ -158,6 +174,17 @@ const upcoming = [
             </Link>
         </div>
         <p v-if="sales.invoices?.drafts" class="mt-3 text-sm text-slate-500">{{ sales.invoices.drafts }} facture(s) en brouillon à émettre — <Link :href="route('invoices.index', { view: 'drafts' })" class="link">voir</Link></p>
+    </template>
+    <!-- Caisse et relation client -->
+    <template v-if="phase5Cards.length">
+        <h2 class="mt-10 mb-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">Caisse et relation client</h2>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <Link v-for="c in phase5Cards" :key="c.label" :href="c.href" class="card group flex items-center gap-4 p-5 transition hover:shadow-md hover:ring-slate-300">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" :class="c.color"><component :is="c.icon" class="h-6 w-6" :stroke-width="1.75" /></div>
+                <div class="min-w-0 flex-1"><div class="text-sm text-slate-500">{{ c.label }}</div><div class="text-2xl font-bold tracking-tight text-slate-900">{{ c.value }}</div></div>
+                <ArrowRight class="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
+            </Link>
+        </div>
     </template>
     <!-- Stock et achats -->
     <template v-if="inventoryCards.length">

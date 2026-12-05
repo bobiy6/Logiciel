@@ -180,6 +180,8 @@ class ProductController extends Controller
             'track_stock' => ['boolean'],
             'supplier_id' => ['nullable', Rule::exists('suppliers', 'id')->where('organization_id', $org)->whereNull('deleted_at')],
             'supplier_sku' => ['nullable', 'string', 'max:80'],
+            'points_credit' => ['nullable', 'numeric', 'gt:0', 'max:999999'],
+            'payable_with_points' => ['boolean'],
             'is_active' => ['boolean'],
         ], ['sku.unique' => 'Cette référence existe déjà.']);
     }

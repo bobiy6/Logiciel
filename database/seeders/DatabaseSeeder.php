@@ -7,6 +7,7 @@ use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\OrganizationProvisioner;
 use App\Modules\Core\Tenancy\TenantContext;
 use Illuminate\Database\Seeder;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Données de démonstration pour le développement local UNIQUEMENT
@@ -16,6 +17,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(OrganizationProvisioner $provisioner, TenantContext $context): void
     {
+        // Après un migrate:fresh, le cache des droits (Redis) peut pointer vers des ids qui n'existent plus.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
         if (app()->isProduction()) {
             $this->command?->error('Seeder de démonstration refusé en production.');
 
@@ -51,6 +55,7 @@ class DatabaseSeeder extends Seeder
             $this->call(WorkshopDemoSeeder::class, false, ['store' => $be['store']]);
             $this->call(SalesDemoSeeder::class, false, ['store' => $be['store']]);
             $this->call(InventoryDemoSeeder::class, false, ['store' => $be['store']]);
+            $this->call(Phase5DemoSeeder::class, false, ['store' => $be['store']]);
         });
 
         $provisioner->provision(

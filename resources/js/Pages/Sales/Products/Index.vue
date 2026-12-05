@@ -20,7 +20,7 @@ watch(() => f.search, () => { clearTimeout(t); t = setTimeout(apply, 300); });
 watch(() => [f.type, f.inactive], apply);
 
 const editing = ref(null);
-const form = useForm({ type: 'goods', name: '', sku: '', barcode: '', description: '', category: '', brand: '', price: '', vat_code: 'standard', cost_price: '', is_active: true, track_stock: true, vat_scheme: 'normal', supplier_id: null, supplier_sku: '' });
+const form = useForm({ type: 'goods', name: '', sku: '', barcode: '', description: '', category: '', brand: '', price: '', vat_code: 'standard', cost_price: '', is_active: true, track_stock: true, vat_scheme: 'normal', supplier_id: null, supplier_sku: '', points_credit: '', payable_with_points: false });
 function open(p = null) {
     editing.value = p ?? {};
     form.clearErrors();
@@ -29,6 +29,7 @@ function open(p = null) {
         category: p?.category ?? '', brand: p?.brand ?? '', price: p?.price ?? '', vat_code: p?.vat_code ?? 'standard',
         cost_price: p?.cost_price ?? '', is_active: p?.is_active ?? true,
         track_stock: p?.track_stock ?? true, vat_scheme: p?.vat_scheme ?? 'normal', supplier_id: p?.supplier_id ?? null, supplier_sku: p?.supplier_sku ?? '',
+        points_credit: p?.points_credit ?? '', payable_with_points: p?.payable_with_points ?? false,
     });
 }
 function save() {
@@ -76,7 +77,7 @@ const margin = (p) => (p.cost_price && Number(p.price) ? Number(p.price) / (1 + 
                                 </div>
                             </div>
                         </td>
-                        <td class="px-6 py-3 text-slate-600">{{ p.category || '—' }}<Badge v-if="p.vat_scheme === 'margin'" color="violet" class="ml-2">Occasion</Badge></td>
+                        <td class="px-6 py-3 text-slate-600">{{ p.category || '—' }}<Badge v-if="p.vat_scheme === 'margin'" color="violet" class="ml-2">Occasion</Badge><Badge v-if="Number(p.points_credit)" color="violet" class="ml-2">Pack {{ Number(p.points_credit) }} pts</Badge><Badge v-if="p.payable_with_points" color="sky" class="ml-2">Payable en points</Badge></td>
                         <td v-if="feature('stock')" class="px-6 py-3 text-right tabular-nums">
                             <template v-if="p.type === 'goods' && p.track_stock">
                                 <Link :href="route('stock.show', p.id)" class="font-semibold" :class="stockLow(p) ? 'text-amber-600' : 'text-slate-900'">{{ Number(p.stock_quantity ?? 0) }}</Link>
@@ -124,6 +125,10 @@ const margin = (p) => (p.cost_price && Number(p.price) ? Number(p.price) / (1 + 
                 <div v-if="suppliers.length"><label class="label" for="p-ssku">Référence chez le fournisseur</label><input id="p-ssku" v-model="form.supplier_sku" class="input" /></div>
                 <div class="sm:col-span-2"><label class="label" for="p-scheme">Régime de TVA</label><select id="p-scheme" v-model="form.vat_scheme" class="input"><option v-for="(label, k) in vatSchemes" :key="k" :value="k">{{ label }}</option></select><p v-if="form.vat_scheme === 'margin'" class="mt-1 text-xs text-slate-500">TVA calculée sur la marge (prix de vente − prix d'achat), non détaillée sur la facture.</p></div>
                 <div v-if="feature('stock')" class="sm:col-span-2"><Toggle v-model="form.track_stock" label="Suivi en stock" description="Quantités par magasin, réservations pour les tickets, alertes de stock bas." /></div>
+            </template>
+            <template v-if="feature('points')">
+                <div><label class="label" for="p-pts">Points crédités à la vente</label><input id="p-pts" v-model="form.points_credit" inputmode="decimal" class="input" placeholder="Pack de points uniquement" /><p class="mt-1 text-xs text-slate-500">Ex. 400 : le client reçoit 400 points quand la facture ou le ticket de caisse est émis.</p></div>
+                <div class="flex items-end pb-2"><Toggle v-model="form.payable_with_points" label="Payable en points" description="Le client peut régler cet article avec ses points." /></div>
             </template>
             <div class="sm:col-span-2"><label class="label" for="p-desc">Description</label><textarea id="p-desc" v-model="form.description" rows="2" class="input" /></div>
             <div class="sm:col-span-2"><Toggle v-model="form.is_active" label="Article actif" description="Un article inactif n'est plus proposé dans les devis et factures." /></div>

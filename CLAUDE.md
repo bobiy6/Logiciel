@@ -82,4 +82,9 @@ points, contrats, caisse, portail client. Interface en français.
   en ajout seul et `stock:verify`, réservations de pièces par ticket, fournisseurs, commandes numérotées avec réceptions partielles,
   suggestions de commande, rachats d'occasion (registre / livre de police) avec TVA sur la marge, étiquettes Code 128, import CSV).
   Décisions D35–D42. Couplage avec les ventes par événements (`InvoiceIssued`, `TicketClosed`).
-- **Prochaine : phase 5** — caisse (tickets de caisse figés), points de fidélité, contrats, SMS, avis Google, rendez-vous.
+- **Phase 5 — Caisse, points, contrats, relation client : terminée** (modules `Loyalty`, `Contracts`, `Pos`, `Messaging`,
+  `Appointments` : points avec journal et `points:verify`, contrats avec heures et reconduction `contracts:process`, caisse avec
+  sessions, tickets figés chaînés, rapports X/Z et `pos:verify`, SMS/WhatsApp (journal ou Twilio, jeton chiffré), demandes d'avis
+  `reviews:send`, rendez-vous en ligne `/rdv/{clé}` avec rappels `appointments:remind`). Décisions D43–D50.
+  NF525 non certifiée (voir D46).
+- **Prochaine : phase 6** — packs pays et finitions (Peppol, facture électronique FR, statistiques, sauvegardes, commissions).

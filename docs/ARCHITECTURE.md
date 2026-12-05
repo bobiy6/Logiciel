@@ -71,6 +71,6 @@ La phase 6 doit être relue par un comptable belge et un comptable français ava
 ## Questions encore ouvertes (pose-les-moi quand elles deviennent bloquantes)
 - Modèle de vente : installation chez chaque magasin, hébergement SaaS, ou les deux ?
 - Langues : français seulement, ou aussi néerlandais ?
-- Points : date d'expiration ? Paiement mixte points + euros ?
+- ~~Points : date d'expiration ? Paiement mixte points + euros ?~~ Réglé en phase 5 (D43) : expiration réglable, paiement mixte autorisé.
 - Un ticket peut-il contenir plusieurs appareils ?
 - Logiciels comptables à cibler en premier pour les exports.

@@ -94,4 +94,10 @@ interface CountryPack
      * @return array{customers: string, sales_services: string, sales_goods: string, vat_collected: string, bank: string, cash: string, card: string, other: string, journal_sales: string, journal_bank: string}
      */
     public function defaultAccounts(): array;
+
+    /** Indicatif téléphonique international (sans « + »), pour envoyer des SMS au format E.164. */
+    public function phonePrefix(): string;
+
+    /** @return list<string> mentions imprimées en bas des tickets de caisse */
+    public function posReceiptMentions(): array;
 }

@@ -17,7 +17,7 @@ import { date } from '../../../Composables/format';
 
 const props = defineProps({
     preselected: Object, deviceTypes: Object, checklists: Object, checklistStates: Object, unlockTypes: Object,
-    priorities: Object, technicians: Array, defaultDueDate: String, intakeTerms: String,
+    priorities: Object, technicians: Array, defaultDueDate: String, intakeTerms: String, problem: { type: String, default: "" },
 });
 const { can } = useAuth();
 
@@ -71,7 +71,7 @@ async function createDevice() {
 
 // --- Ticket ---
 const form = useForm({
-    customer_id: null, device_id: null, problem: '', accessories: '', checklist: [], unlock_type: 'none', unlock_code: '',
+    customer_id: null, device_id: null, problem: props.problem ?? '', accessories: '', checklist: [], unlock_type: 'none', unlock_code: '',
     estimated_price: '', deposit_amount: '', due_at: props.defaultDueDate, priority: 'normal', assigned_to: null, photos: [], signature: null,
 });
 watch(device, (d) => { if (d) form.checklist = JSON.parse(JSON.stringify(props.checklists[d.type] ?? props.checklists.other)); }, { immediate: true });

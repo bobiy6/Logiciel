@@ -20,7 +20,7 @@ class Product extends Model
 
     protected $fillable = [
         'type', 'sku', 'barcode', 'name', 'description', 'category', 'brand', 'price', 'vat_code', 'vat_scheme', 'track_stock',
-        'cost_price', 'supplier_id', 'supplier_sku', 'is_active',
+        'cost_price', 'supplier_id', 'supplier_sku', 'is_active', 'points_credit', 'payable_with_points',
     ];
 
     /** Le prix d'achat n'est jamais sérialisé : on l'ajoute explicitement si l'utilisateur a le droit. */
@@ -30,7 +30,7 @@ class Product extends Model
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:2', 'cost_price' => 'decimal:4', 'is_active' => 'boolean', 'track_stock' => 'boolean'];
+        return ['price' => 'decimal:2', 'cost_price' => 'decimal:4', 'is_active' => 'boolean', 'track_stock' => 'boolean', 'points_credit' => 'decimal:2', 'payable_with_points' => 'boolean'];
     }
 
     public function supplier(): BelongsTo

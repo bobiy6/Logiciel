@@ -92,6 +92,8 @@ class WorkshopSettingsController extends Controller
             'is_closed' => ['boolean'],
             'notify_customer' => ['boolean'],
             'customer_message' => ['nullable', 'string', 'max:2000'],
+            'notify_sms' => ['boolean'],
+            'sms_message' => ['nullable', 'string', 'max:320'],
             'move' => ['nullable', Rule::in(['up', 'down'])],
         ]);
     }

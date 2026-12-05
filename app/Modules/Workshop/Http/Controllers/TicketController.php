@@ -3,11 +3,13 @@
 namespace App\Modules\Workshop\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Contracts\Support\CustomerContracts;
 use App\Modules\Core\Audit\AuditLogger;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\FeatureManager;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Inventory\Support\TicketParts;
+use App\Modules\Messaging\Support\TicketMessages;
 use App\Modules\Sales\Support\SalesDocuments;
 use App\Modules\Workshop\Models\Customer;
 use App\Modules\Workshop\Models\Device;
@@ -75,6 +77,7 @@ class TicketController extends Controller
                 'devices' => $customer->devices->map(fn (Device $d) => CustomerController::deviceSummary($d)),
                 'device_id' => $request->integer('device') ?: null,
             ] : null,
+            'problem' => mb_substr((string) $request->query('problem', ''), 0, 2000),
             'deviceTypes' => Device::TYPES,
             'checklists' => collect(array_keys(Device::TYPES))->mapWithKeys(fn ($t) => [$t => ChecklistRegistry::blank($t)]),
             'checklistStates' => ChecklistRegistry::STATES,
@@ -150,6 +153,8 @@ class TicketController extends Controller
         return Inertia::render('Workshop/Tickets/Show', [
             'documents' => SalesDocuments::for($request->user(), 'ticket_id', $ticket->id),
             'parts' => TicketParts::for($request->user(), $ticket),
+            'messages' => TicketMessages::for($user, $ticket),
+            'contracts' => $features->enabled('contracts') && $user->can('contracts.view') ? ['options' => CustomerContracts::activeFor($ticket->customer_id), 'current' => $ticket->contract_id ? CustomerContracts::presentId($ticket->contract_id) : null] : null,
             'ticket' => $ticket->toArray() + [
                 'has_unlock_code' => $ticket->hasUnlockCode(),
                 'has_intake_signature' => (bool) $ticket->intake_signature_path,

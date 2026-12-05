@@ -218,4 +218,14 @@ class France implements CountryPack
 
         return $sum % 10 === 0;
     }
+
+    public function phonePrefix(): string
+    {
+        return '33';
+    }
+
+    public function posReceiptMentions(): array
+    {
+        return ['Ticket de caisse — facture sur demande (obligatoire pour un client professionnel).', 'Conservez ce ticket : il vous sera demandé pour tout échange ou retour.'];
+    }
 }

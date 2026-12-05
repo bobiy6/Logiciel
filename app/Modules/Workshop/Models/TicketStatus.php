@@ -13,7 +13,7 @@ class TicketStatus extends Model
 
     public const COLORS = ['slate', 'sky', 'indigo', 'violet', 'amber', 'orange', 'emerald', 'red'];
 
-    protected $fillable = ['name', 'color', 'position', 'is_default', 'is_ready', 'is_closed', 'notify_customer', 'customer_message'];
+    protected $fillable = ['name', 'color', 'position', 'is_default', 'is_ready', 'is_closed', 'notify_customer', 'customer_message', 'notify_sms', 'sms_message'];
 
     protected function casts(): array
     {
