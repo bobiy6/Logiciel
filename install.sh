@@ -214,7 +214,7 @@ chmod 600 "$APP_DIR/.env"
 db_pass=$(get_env DB_PASSWORD); [ -n "$db_pass" ] || set_env DB_PASSWORD "$(random_secret 32)"
 redis_pass=$(get_env REDIS_PASSWORD); { [ -n "$redis_pass" ] && [ "$redis_pass" != "null" ]; } || set_env REDIS_PASSWORD "$(random_secret 32)"
 if [ "$COUNTRY" = "FR" ]; then tz="Europe/Paris"; else tz="Europe/Brussels"; fi
-scheme="https"; url="https://$DOMAIN"
+url="https://$DOMAIN"
 [ "$HTTPS_PORT" != "443" ] && url="https://$DOMAIN:$HTTPS_PORT"
 
 set_env APP_NAME "$APP_NAME"
