@@ -2,10 +2,10 @@
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
-    Activity, AlertTriangle, ArrowRight, Clock, PackageCheck, Plus, Receipt, ShieldCheck, Store, Ticket, UserPlus, Users, Package, Coins, BarChart3, Wrench, ShoppingCart,
+    Activity, AlertTriangle, ArrowRight, Clock, PackageCheck, Plus, Receipt, ShieldCheck, Store, Ticket, UserPlus, Users, Package, Coins, BarChart3, Wrench, ShoppingCart, FileText, Euro, CircleAlert, FileCheck2,
 } from '@lucide/vue';
 import StatusPill from '../Components/StatusPill.vue';
-import { colorOf, date } from '../Composables/format';
+import { colorOf, date, money } from '../Composables/format';
 import Avatar from '../Components/Avatar.vue';
 import Badge from '../Components/Badge.vue';
 import EmptyState from '../Components/EmptyState.vue';
@@ -14,6 +14,21 @@ import { actorName, auditLabel } from '../Composables/auditLabels';
 
 const props = defineProps({ stats: { type: Object, required: true }, widgets: { type: Object, default: () => ({}) }, recentActivity: { type: Array, default: () => [] } });
 const w = computed(() => props.widgets?.workshop);
+const sales = computed(() => props.widgets?.sales);
+const salesCards = computed(() => {
+    const out = [];
+    const i = sales.value?.invoices;
+    const q = sales.value?.quotes;
+    if (i) {
+        out.push({ label: "Chiffre d'affaires HTVA du mois", value: money(i.revenue_month), icon: Euro, color: 'bg-emerald-50 text-emerald-600', href: route('invoices.index') });
+        out.push({ label: `Impayés (${i.unpaid_count})`, value: money(i.unpaid_amount), icon: Receipt, color: 'bg-amber-50 text-amber-600', href: route('invoices.index', { view: 'unpaid' }) });
+        out.push({ label: 'Factures en retard', value: i.overdue_count, icon: CircleAlert, color: i.overdue_count ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-500', href: route('invoices.index', { view: 'overdue' }) });
+    }
+    if (q) {
+        out.push({ label: `Devis en attente · ${q.accepted} accepté(s)`, value: q.pending, icon: FileText, color: 'bg-sky-50 text-sky-600', href: route('quotes.index', { status: 'sent' }) });
+    }
+    return out;
+});
 const maxStatus = computed(() => Math.max(1, ...(w.value?.by_status ?? []).map((s) => s.count)));
 const workshopCards = computed(() => w.value ? [
     { label: 'Réparations en cours', value: w.value.open, icon: Wrench, color: 'bg-brand-50 text-brand-600', query: { view: 'open' } },
@@ -37,7 +52,7 @@ const cards = computed(() => [
 ]);
 
 const upcoming = [
-    { icon: Receipt, title: 'Devis et factures', text: 'Signature en ligne, PDF, notes de crédit, Peppol' },
+    { icon: FileCheck2, title: 'Facturation électronique', text: 'Peppol (BE) et Factur-X (FR)' },
     { icon: Package, title: 'Stock et pièces', text: 'Réservations par ticket, alertes de stock bas' },
     { icon: ShoppingCart, title: 'Achats et occasion', text: 'Fournisseurs, rachats, TVA sur la marge' },
     { icon: Coins, title: 'Caisse et points', text: 'Ventes au comptoir, fidélité, contrats' },
@@ -115,8 +130,21 @@ const upcoming = [
                 </ul>
             </section>
         </div>
-        <h2 v-if="can('stores.view') || can('users.view')" class="mt-10 mb-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">Administration</h2>
     </template>
+
+    <!-- Ventes -->
+    <template v-if="salesCards.length">
+        <h2 class="mt-10 mb-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">Ventes</h2>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Link v-for="c in salesCards" :key="c.label" :href="c.href" class="card group flex items-center gap-4 p-5 transition hover:shadow-md hover:ring-slate-300">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" :class="c.color"><component :is="c.icon" class="h-6 w-6" :stroke-width="1.75" /></div>
+                <div class="min-w-0 flex-1"><div class="text-sm text-slate-500">{{ c.label }}</div><div class="text-2xl font-bold tracking-tight text-slate-900">{{ c.value }}</div></div>
+                <ArrowRight class="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
+            </Link>
+        </div>
+        <p v-if="sales.invoices?.drafts" class="mt-3 text-sm text-slate-500">{{ sales.invoices.drafts }} facture(s) en brouillon à émettre — <Link :href="route('invoices.index', { view: 'drafts' })" class="link">voir</Link></p>
+    </template>
+    <h2 v-if="(w || salesCards.length) && (can('stores.view') || can('users.view'))" class="mt-10 mb-4 text-sm font-semibold tracking-wide text-slate-500 uppercase">Administration</h2>
 
     <!-- Indicateurs -->
     <div v-if="!w || can('stores.view') || can('users.view')" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

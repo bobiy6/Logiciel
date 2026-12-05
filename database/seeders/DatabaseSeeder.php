@@ -49,6 +49,7 @@ class DatabaseSeeder extends Seeder
 
             $context->setStore($be['store']);
             $this->call(WorkshopDemoSeeder::class, false, ['store' => $be['store']]);
+            $this->call(SalesDemoSeeder::class, false, ['store' => $be['store']]);
         });
 
         $provisioner->provision(

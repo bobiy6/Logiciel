@@ -7,6 +7,7 @@ use App\Modules\Core\Audit\AuditLogger;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Services\FeatureManager;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Sales\Support\SalesDocuments;
 use App\Modules\Workshop\Models\Customer;
 use App\Modules\Workshop\Models\Device;
 use App\Modules\Workshop\Models\Ticket;
@@ -146,6 +147,7 @@ class TicketController extends Controller
         $entries = $ticket->timeEntries()->with('user:id,name')->latest('started_at')->get();
 
         return Inertia::render('Workshop/Tickets/Show', [
+            'documents' => SalesDocuments::for($request->user(), 'ticket_id', $ticket->id),
             'ticket' => $ticket->toArray() + [
                 'has_unlock_code' => $ticket->hasUnlockCode(),
                 'has_intake_signature' => (bool) $ticket->intake_signature_path,

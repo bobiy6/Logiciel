@@ -5,6 +5,7 @@ namespace App\Modules\Workshop\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Services\FeatureManager;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Sales\Support\SalesDocuments;
 use App\Modules\Workshop\Models\Ticket;
 use App\Modules\Workshop\Models\TicketNote;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +46,7 @@ class PortalController extends Controller
                 ->map(fn ($c) => ['name' => $c->toStatus?->name, 'color' => $c->toStatus?->color, 'at' => $c->created_at]),
             'messages' => $ticket->notes()->whereIn('type', TicketNote::PUBLIC_TYPES)->oldest()->get()
                 ->map(fn (TicketNote $n) => ['from' => $n->type === 'from_customer' ? 'customer' : 'store', 'body' => $n->body, 'at' => $n->created_at]),
+            'documents' => SalesDocuments::forPortal($ticket),
             'store' => $ticket->store->only(['name', 'street', 'postal_code', 'city', 'phone', 'email', 'website']),
         ]);
     }

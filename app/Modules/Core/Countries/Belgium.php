@@ -112,8 +112,57 @@ class Belgium implements CountryPack
         ];
     }
 
+    public function paymentMethods(): array
+    {
+        return ['cash' => 'Espèces', 'card' => 'Carte (Bancontact, crédit)', 'transfer' => 'Virement', 'other' => 'Autre'];
+    }
+
+    /** Loi du 11 janvier 1993 (art. 67) : paiement en espèces limité à 3 000 €. */
+    public function cashPaymentLimit(): ?string
+    {
+        return '3000.00';
+    }
+
+    public function invoiceMentions(bool $businessCustomer): array
+    {
+        return $businessCustomer
+            ? ['En cas de retard de paiement, des intérêts de retard au taux légal et une indemnité forfaitaire pourront être réclamés conformément à la loi du 2 août 2002 concernant la lutte contre le retard de paiement dans les transactions commerciales.']
+            : [];
+    }
+
+    public function vatRegimeMention(string $regime): ?string
+    {
+        return match ($regime) {
+            'franchise' => 'Petite entreprise soumise au régime de la franchise de taxe. TVA non applicable (art. 56bis du Code de la TVA).',
+            'intra_eu' => 'Autoliquidation : TVA due par le cocontractant (art. 21, § 2 et art. 39bis du Code de la TVA ; art. 138 et 196 de la directive 2006/112/CE).',
+            'export' => 'Exemption de TVA : exportation hors de l\'Union européenne (art. 39 du Code de la TVA).',
+            default => null,
+        };
+    }
+
+    /** Communication structurée belge : +++123/4567/89012+++ (10 chiffres + modulo 97). */
+    public function paymentReference(string $documentNumber, int $year, int $sequence, int $storeId): string
+    {
+        $base = sprintf('%03d%02d%05d', $storeId % 1000, $year % 100, $sequence % 100000);
+        $check = (int) $base % 97;
+        $check = $check === 0 ? 97 : $check;
+        $digits = $base.sprintf('%02d', $check);
+
+        return '+++'.substr($digits, 0, 3).'/'.substr($digits, 3, 4).'/'.substr($digits, 7, 5).'+++';
+    }
+
+    /** Plan comptable minimum normalisé (PCMN). */
+    public function defaultAccounts(): array
+    {
+        return [
+            'customers' => '400000', 'sales_services' => '700000', 'sales_goods' => '700100', 'vat_collected' => '451000',
+            'bank' => '550000', 'cash' => '570000', 'card' => '580000', 'other' => '499000',
+            'journal_sales' => 'VEN', 'journal_bank' => 'FIN',
+        ];
+    }
+
     public function rulesVersion(): string
     {
-        return 'BE-2026.1';
+        return 'BE-2026.2';
     }
 }

@@ -4,6 +4,7 @@ namespace App\Modules\Workshop\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Audit\AuditLogger;
+use App\Modules\Sales\Support\SalesDocuments;
 use App\Modules\Workshop\Models\Customer;
 use App\Modules\Workshop\Models\Device;
 use Illuminate\Http\JsonResponse;
@@ -41,8 +42,11 @@ class CustomerController extends Controller
         return response()->json($customers->map(fn (Customer $c) => [
             'id' => $c->id,
             'display_name' => $c->display_name,
+            'type' => $c->type,
             'email' => $c->email,
             'phone' => $c->phone ?: $c->mobile,
+            'vat_number' => $c->vat_number,
+            'city' => $c->city,
             'devices' => $c->devices->map(fn (Device $d) => $this->deviceSummary($d)),
         ]));
     }
@@ -69,6 +73,7 @@ class CustomerController extends Controller
         $canNotes = $request->user()->can('customers.update');
 
         return Inertia::render('Workshop/Customers/Show', [
+            'documents' => SalesDocuments::for($request->user(), 'customer_id', $customer->id),
             'customer' => array_merge($customer->toArray(), ['notes' => $canNotes ? $customer->notes : null]),
             'devices' => $customer->devices()->withCount('tickets')->latest()->get()->map(fn (Device $d) => $this->deviceSummary($d) + ['tickets_count' => $d->tickets_count]),
             'tickets' => $customer->tickets()->with(['status:id,name,color', 'device:id,type,brand,model'])->latest()->limit(50)
@@ -137,7 +142,10 @@ class CustomerController extends Controller
             'last_name' => ['nullable', 'required_without:company_name', 'string', 'max:100'],
             'company_name' => ['nullable', 'required_if:type,company', 'string', 'max:150'],
             'vat_number' => ['nullable', 'string', 'max:30'],
+            'legal_form' => ['nullable', 'string', 'max:60'],
+            'company_number' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],
+            'billing_email' => ['nullable', 'email', 'max:150'],
             'phone' => ['nullable', 'string', 'max:40', 'required_without_all:email,mobile'],
             'mobile' => ['nullable', 'string', 'max:40'],
             'street' => ['nullable', 'string', 'max:200'],

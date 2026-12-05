@@ -17,7 +17,7 @@ class Customer extends Model
     public const TYPES = ['individual' => 'Particulier', 'company' => 'Entreprise'];
 
     protected $fillable = [
-        'type', 'first_name', 'last_name', 'company_name', 'vat_number', 'email', 'phone', 'mobile',
+        'type', 'first_name', 'last_name', 'company_name', 'legal_form', 'company_number', 'vat_number', 'email', 'billing_email', 'phone', 'mobile',
         'street', 'postal_code', 'city', 'country_code', 'notes', 'accepts_email', 'accepts_sms',
         'accepts_marketing', 'source',
     ];

@@ -74,4 +74,9 @@ points, contrats, caisse, portail client. Interface en français.
   bon de dépôt avec QR et étiquette, portail client `/suivi/{token}`, code de déverrouillage chiffré, checklist,
   photos, signatures tablette, garantie, chronomètre, relances `tickets:send-reminders`, import CSV ; 115 tests).
   Démo : `php artisan migrate:fresh --seed`. Décisions D20–D25 dans `docs/DECISIONS.md`.
-- **Prochaine : phase 3 — Ventes** (catalogue, devis signés, factures figées, notes de crédit, paiements, PDF).
+- **Phase 3 — Ventes : terminée** (module `app/Modules/Sales` : catalogue, grille de tarifs par modèle (devis en un clic
+  depuis un ticket), devis signés en ligne, factures figées (triggers, hash chaîné, `sales:verify`), notes de crédit,
+  acomptes, paiements, rappels `sales:send-reminders`, PDF dompdf avec QR de paiement, exports FEC/CSV, VIES).
+  Décisions D26–D34.
+- **Prochaine : phase 4 — Stock et achats** (stock par magasin, réservations par ticket, fournisseurs, commandes,
+  rachat d'occasion avec TVA sur la marge, étiquettes code-barres).

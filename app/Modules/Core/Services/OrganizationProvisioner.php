@@ -67,6 +67,12 @@ class OrganizationProvisioner
                     'legal' => [],
                 ], $store, ['country_code' => $pack->code()]));
 
+                // Numéro de TVA déduit du numéro d'entreprise quand le pays le permet (BE, FR).
+                if (! $storeModel->vat_number && ($storeModel->vat_subject ?? true) && $storeModel->company_number) {
+                    $storeModel->update(['vat_number' => $pack->vatNumberFromCompanyNumber($storeModel->company_number)]);
+                }
+                $storeModel->refresh();
+
                 $user = new User([
                     'name' => $manager['name'],
                     'email' => $manager['email'],

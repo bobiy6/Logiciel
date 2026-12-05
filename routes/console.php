@@ -17,3 +17,6 @@ Schedule::command('auth:clear-resets')->daily();
 
 // Relance des appareils prêts mais non récupérés (30 / 60 / 90 jours par défaut).
 Schedule::command('tickets:send-reminders')->dailyAt('10:05')->onOneServer();
+
+// Devis sans réponse, devis expirés, rappels de paiement des factures échues.
+Schedule::command('sales:send-reminders')->dailyAt('09:35')->onOneServer();

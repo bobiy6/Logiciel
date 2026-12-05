@@ -7,6 +7,13 @@ const subjects = {
     customers: 'Client',
     tickets: 'Ticket',
     ticket_statuses: 'Statut',
+    devices: 'Appareil',
+    products: 'Article',
+    repair_prices: 'Tarif de réparation',
+    quotes: 'Devis',
+    invoices: 'Facture',
+    credit_notes: 'Note de crédit',
+    payments: 'Paiement',
 };
 
 const events = {
@@ -36,6 +43,15 @@ const specific = {
     'tickets.picked_up': ['Appareil restitué', 'emerald'],
     'tickets.unlock_code_viewed': ['Code de déverrouillage consulté', 'amber'],
     'workshop.settings_updated': ['Réglages atelier modifiés', 'sky'],
+    'quotes.sent': ['Devis envoyé', 'brand'],
+    'quotes.accepted': ['Devis accepté', 'emerald'],
+    'quotes.refused': ['Devis refusé', 'red'],
+    'invoices.issued': ['Facture émise', 'emerald'],
+    'invoices.sent': ['Facture envoyée', 'brand'],
+    'invoices.reminder_sent': ['Rappel de paiement envoyé', 'amber'],
+    'credit_notes.issued': ['Note de crédit émise', 'amber'],
+    'accounting.exported': ['Export comptable', 'slate'],
+    'settings.sales_updated': ['Réglages des ventes modifiés', 'sky'],
 };
 
 export function auditLabel(action) {
@@ -43,7 +59,7 @@ export function auditLabel(action) {
     const [prefix, event] = action.split('.');
     if (subjects[prefix] && events[event]) {
         const word = events[event][0];
-        const feminine = ['Organisation'].includes(subjects[prefix]);
+        const feminine = ['Organisation', 'Facture', 'Note de crédit'].includes(subjects[prefix]);
         return { label: `${subjects[prefix]} ${feminine ? word + 'e' : word}`, color: events[event][1] };
     }
     return { label: action, color: 'slate' };

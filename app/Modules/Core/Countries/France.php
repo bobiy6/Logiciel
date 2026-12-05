@@ -127,9 +127,56 @@ class France implements CountryPack
         ];
     }
 
+    public function paymentMethods(): array
+    {
+        return ['cash' => 'Espèces', 'card' => 'Carte bancaire', 'transfer' => 'Virement', 'check' => 'Chèque', 'other' => 'Autre'];
+    }
+
+    /** Article L112-6 du Code monétaire et financier : 1 000 € pour un client résidant en France. */
+    public function cashPaymentLimit(): ?string
+    {
+        return '1000.00';
+    }
+
+    public function invoiceMentions(bool $businessCustomer): array
+    {
+        return $businessCustomer
+            ? [
+                'En cas de retard de paiement, une pénalité égale à trois fois le taux d\'intérêt légal sera exigible (article L441-10 du Code de commerce).',
+                'Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : 40 € (article D441-5 du Code de commerce).',
+                'Pas d\'escompte pour paiement anticipé.',
+            ]
+            : [];
+    }
+
+    public function vatRegimeMention(string $regime): ?string
+    {
+        return match ($regime) {
+            'franchise' => 'TVA non applicable, art. 293 B du CGI.',
+            'intra_eu' => 'Autoliquidation. Exonération de TVA, article 262 ter I du CGI (livraisons) / article 283-2 du CGI (prestations).',
+            'export' => 'Exonération de TVA, article 262 I du CGI (exportation).',
+            default => null,
+        };
+    }
+
+    public function paymentReference(string $documentNumber, int $year, int $sequence, int $storeId): string
+    {
+        return $documentNumber;
+    }
+
+    /** Plan comptable général (PCG). */
+    public function defaultAccounts(): array
+    {
+        return [
+            'customers' => '411000', 'sales_services' => '706000', 'sales_goods' => '707000', 'vat_collected' => '445710',
+            'bank' => '512000', 'cash' => '530000', 'card' => '511200', 'other' => '471000',
+            'journal_sales' => 'VE', 'journal_bank' => 'BQ',
+        ];
+    }
+
     public function rulesVersion(): string
     {
-        return 'FR-2026.1';
+        return 'FR-2026.2';
     }
 
     private function vatKey(string $siren): int

@@ -19,7 +19,7 @@ class Store extends Model
 {
     use Auditable, BelongsToOrganization, HasFactory, SoftDeletes;
 
-    protected $attributes = ['is_active' => true];
+    protected $attributes = ['is_active' => true, 'vat_subject' => true];
 
     protected $fillable = [
         'code', 'name', 'country_code', 'legal_name', 'legal_form', 'company_number', 'vat_number',

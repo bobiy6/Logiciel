@@ -1,11 +1,11 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { CheckCircle2, Clock, MapPin, MessageSquare, PackageCheck, Phone, Send, ShieldCheck, Smartphone, Wrench } from '@lucide/vue';
+import { CheckCircle2, Clock, FileText, Receipt, MapPin, MessageSquare, PackageCheck, Phone, Send, ShieldCheck, Smartphone, Wrench } from '@lucide/vue';
 import { colorOf, date, money } from '../../Composables/format';
 import { formatDateTime } from '../../Composables/useAuth';
 
-const props = defineProps({ ticket: Object, history: Array, messages: Array, store: Object });
+const props = defineProps({ ticket: Object, history: Array, messages: Array, store: Object, documents: Object });
 const page = usePage();
 const form = useForm({ body: '' });
 const send = () => form.post(route('portal.message', props.ticket.token), { preserveScroll: true, onSuccess: () => form.reset() });
@@ -47,6 +47,30 @@ const headline = computed(() => (props.ticket.picked_up_at ? 'Appareil récupér
                 <h2 class="card-title mb-4">Panne signalée</h2>
                 <p class="text-sm whitespace-pre-line text-slate-700">{{ ticket.problem }}</p>
                 <template v-if="ticket.diagnosis"><h3 class="mt-4 mb-1 text-sm font-semibold text-slate-900">Diagnostic</h3><p class="text-sm whitespace-pre-line text-slate-700">{{ ticket.diagnosis }}</p></template>
+            </section>
+
+            <section v-if="documents?.quotes?.length || documents?.invoices?.length" class="card p-6">
+                <h2 class="card-title mb-4">Devis et factures</h2>
+                <ul class="space-y-2">
+                    <li v-for="q in documents.quotes" :key="q.number">
+                        <a :href="q.url" class="flex items-center justify-between gap-3 rounded-xl p-3 ring-1 ring-slate-200 transition hover:bg-slate-50">
+                            <span class="flex items-center gap-2 text-sm font-medium"><FileText class="h-4 w-4 text-brand-500" /> Devis {{ q.number }}</span>
+                            <span class="text-right text-sm"><span class="font-semibold">{{ money(q.total_gross) }}</span>
+                                <span v-if="q.status === 'sent'" class="block text-xs font-semibold text-brand-600">À valider →</span>
+                                <span v-else-if="q.status === 'accepted' || q.status === 'invoiced'" class="block text-xs text-emerald-600">Accepté</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li v-for="i in documents.invoices" :key="i.label">
+                        <a :href="i.url" target="_blank" class="flex items-center justify-between gap-3 rounded-xl p-3 ring-1 ring-slate-200 transition hover:bg-slate-50">
+                            <span class="flex items-center gap-2 text-sm font-medium"><Receipt class="h-4 w-4 text-slate-400" /> {{ i.label }}</span>
+                            <span class="text-right text-sm"><span class="font-semibold">{{ money(i.total_gross) }}</span>
+                                <span v-if="Number(i.balance) > 0" class="block text-xs text-amber-600">Reste {{ money(i.balance) }}</span>
+                                <span v-else class="block text-xs text-slate-400">PDF</span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
             </section>
 
             <section class="card p-6">

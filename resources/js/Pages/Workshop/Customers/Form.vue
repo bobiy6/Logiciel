@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Building2, ContactRound, User } from '@lucide/vue';
+import { Building2, ContactRound, ShieldCheck, User } from '@lucide/vue';
+import { api } from '../../../Composables/api';
 import PageHeader from '../../../Components/PageHeader.vue';
 import TextInput from '../../../Components/TextInput.vue';
 import FormField from '../../../Components/FormField.vue';
@@ -13,10 +14,21 @@ const editing = computed(() => !!props.customer);
 const c = props.customer ?? {};
 const form = useForm({
     type: c.type ?? 'individual', first_name: c.first_name ?? '', last_name: c.last_name ?? '', company_name: c.company_name ?? '',
-    vat_number: c.vat_number ?? '', email: c.email ?? '', phone: c.phone ?? '', mobile: c.mobile ?? '', street: c.street ?? '',
+    vat_number: c.vat_number ?? '', legal_form: c.legal_form ?? '', company_number: c.company_number ?? '', billing_email: c.billing_email ?? '', email: c.email ?? '', phone: c.phone ?? '', mobile: c.mobile ?? '', street: c.street ?? '',
     postal_code: c.postal_code ?? '', city: c.city ?? '', country_code: c.country_code ?? 'BE', notes: c.notes ?? '',
     accepts_email: c.accepts_email ?? true, accepts_sms: c.accepts_sms ?? false, accepts_marketing: c.accepts_marketing ?? false,
 });
+const vies = ref({ loading: false, result: null, error: null });
+async function checkVat() {
+    vies.value = { loading: true, result: null, error: null };
+    try {
+        const r = await api(route('customers.vat-check'), { method: 'POST', body: { vat_number: form.vat_number, customer_id: c.id ?? null } });
+        vies.value = { loading: false, result: r, error: null };
+        if (r.valid && r.name && !form.company_name) form.company_name = r.name;
+    } catch (e) {
+        vies.value = { loading: false, result: null, error: e.message };
+    }
+}
 const submit = () => (editing.value ? form.put(route('customers.update', c.id)) : form.post(route('customers.store')));
 </script>
 
@@ -34,7 +46,20 @@ const submit = () => (editing.value ? form.put(route('customers.update', c.id)) 
             </div>
             <div v-if="form.type === 'company'" class="grid gap-5 sm:grid-cols-2">
                 <TextInput id="company_name" v-model="form.company_name" label="Société" required :error="form.errors.company_name" />
-                <TextInput id="vat_number" v-model="form.vat_number" label="Numéro de TVA" :error="form.errors.vat_number" />
+                <TextInput id="legal_form" v-model="form.legal_form" label="Forme juridique" placeholder="SRL, SA, SAS, SARL…" :error="form.errors.legal_form" />
+                <div>
+                    <label for="vat_number" class="label">Numéro de TVA</label>
+                    <div class="flex gap-2">
+                        <input id="vat_number" v-model="form.vat_number" class="input" placeholder="BE0123456789" />
+                        <button type="button" class="btn-secondary shrink-0" :disabled="!form.vat_number || vies.loading" @click="checkVat"><ShieldCheck class="h-4 w-4" /> {{ vies.loading ? 'Vérification…' : 'Vérifier (VIES)' }}</button>
+                    </div>
+                    <p v-if="form.errors.vat_number" class="mt-1 text-sm text-red-600">{{ form.errors.vat_number }}</p>
+                    <p v-if="vies.result?.valid" class="mt-1.5 text-sm text-emerald-700">Numéro valide{{ vies.result.name ? ` : ${vies.result.name}` : '' }}{{ vies.result.address ? ` — ${vies.result.address}` : '' }}</p>
+                    <p v-else-if="vies.result" class="mt-1.5 text-sm text-red-600">Numéro de TVA inconnu dans VIES.</p>
+                    <p v-if="vies.error" class="mt-1.5 text-sm text-amber-700">{{ vies.error }}</p>
+                </div>
+                <TextInput id="company_number" v-model="form.company_number" label="Numéro d'entreprise (BCE / SIREN)" :error="form.errors.company_number" />
+                <TextInput id="billing_email" v-model="form.billing_email" type="email" label="E-mail de facturation" help="Si différent de l'e-mail principal." :error="form.errors.billing_email" />
             </div>
             <div class="grid gap-5 sm:grid-cols-2">
                 <TextInput id="first_name" v-model="form.first_name" label="Prénom" :error="form.errors.first_name" />

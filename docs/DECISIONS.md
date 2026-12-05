@@ -50,7 +50,10 @@ Mettre à jour à chaque phase.
   appareils (peuvent montrer des données personnelles), demande d'avis Google et SMS/WhatsApp
   (consentement explicite du client), durée de conservation des pièces d'identité.
 - Validation des numéros : BCE (modulo 97), SIREN/SIRET (Luhn), clé TVA FR — contrôle de forme
-  seulement ; la vérification VIES arrivera en phase 2.
+  seulement, plus un bouton de vérification VIES (phase 3).
+- **Mentions des factures** (phase 3) : retard de paiement B2B (BE loi du 2 août 2002 ; FR L441-10,
+  indemnité de 40 €), franchise (BE art. 56bis, FR art. 293 B), autoliquidation intra-UE, export ;
+  plafonds d'espèces (BE 3 000 €, FR 1 000 €) ; plan comptable par défaut (PCMN / PCG) : à valider.
 
 ## Questions ouvertes (non bloquantes pour la phase 1)
 
@@ -60,7 +63,7 @@ Mettre à jour à chaque phase.
 | Q2 | Néerlandais nécessaire (Flandre, Bruxelles) ? | Phase 2 (e-mails clients, portail, documents) | **Appliqué en phase 2 :** français seul ; textes regroupés pour une traduction ultérieure. À reconfirmer. |
 | Q3 | Points : expiration ? Paiement mixte points + euros ? | Phase 5 | — |
 | Q4 | Un ticket peut-il contenir plusieurs appareils ? | **Phase 2** (modèle des tickets) | **Appliqué en phase 2 :** un appareil par ticket ; un retour sous garantie est lié au ticket d'origine. À reconfirmer. |
-| Q5 | Logiciels comptables à cibler en premier (BE : Winbooks, Octopus, Exact, Yuki, Horus… / FR : FEC, Sage, Cegid, Pennylane…) ? | Phase 3 | FEC (FR, obligatoire) et export CSV générique. |
+| Q5 | Logiciels comptables à cibler en premier (BE : Winbooks, Octopus, Exact, Yuki, Horus… / FR : FEC, Sage, Cegid, Pennylane…) ? | Phase 3 | **Appliqué en phase 3 :** FEC (FR) et trois CSV génériques (journal des ventes, lignes, paiements) avec comptes paramétrables. Formats propres à Winbooks/Octopus/Yuki à ajouter à la demande. |
 | Q6 | Nom commercial, logo, nom de domaine de démonstration | Mise en production | « Atelier ». |
 | Q7 | Fournisseur SMS envisagé (pour plus tard) | — | — |
 | Q8 | Branche par défaut du dépôt GitHub et visibilité (privé ?) | `install.sh` clone `main` ; un dépôt privé exige un jeton ou une clé de déploiement sur chaque serveur | `main`, à confirmer. |
@@ -74,3 +77,16 @@ Mettre à jour à chaque phase.
 | D23 | E-mails | Notifications en file d'attente avec des données simples (pas de modèle) ; respect de `accepts_email`. |
 | D24 | Garantie | Démarre à la restitution (90 jours par défaut, réglable) ; un nouveau ticket sur le même appareil pendant la garantie est marqué « garantie ». |
 | D25 | Relances | `tickets:send-reminders` chaque jour : paliers 30/60/90 jours après « prêt », puis abandon possible à 180 jours (réglable). |
+
+## Phase 3 — Ventes (5 décembre 2026)
+| # | Sujet | Décision |
+|---|---|---|
+| D26 | PDF | dompdf dans l'application (police DejaVu Sans) au lieu de Gotenberg : aucun service externe à installer. La facture émise est enregistrée une fois (`pdf_path`) et resservie telle quelle. |
+| D27 | TVA | Taux fournis par le pack pays ; chaque ligne garde un instantané du taux. Saisie « TVA comprise » (particuliers) ou « hors TVA » (pros) ; TVA calculée et arrondie par taux (brick/math), écart d'arrondi reporté sur la plus grande ligne. Régime détecté : normal, franchise (magasin non assujetti), intra-UE (n° TVA d'un autre pays UE), export. |
+| D28 | Factures figées | Émission = numéro sans trou `{magasin}-F{année}-{n:5}`, copie vendeur/acheteur/mentions, empreinte SHA-256 chaînée par magasin et par type (`sales:verify`). Triggers PostgreSQL : facture émise non supprimable, seuls les champs de suivi (paiements, rappels, envoi, PDF) restent modifiables ; lignes intouchables. |
+| D29 | Notes de crédit | Même table (`type = credit_note`), séquence propre `{magasin}-NC{année}-{n:5}`, plafonnées au solde créditable de la facture d'origine ; « Annuler » une facture = note de crédit totale. |
+| D30 | Acomptes | Facture d'acompte (pourcentage du devis, réparti par taux) ; la facture finale déduit les acomptes émis par des lignes négatives. |
+| D31 | Paiements | Moyens de paiement et plafond d'espèces par pays ; un paiement ne dépasse jamais le solde ; QR de paiement EPC (SEPA) et communication structurée belge `+++xxx/xxxx/xxxxx+++`. |
+| D32 | Devis en ligne | Lien secret ; acceptation avec nom, signature tactile et case à cocher (IP et date conservées), ou refus avec motif ; note automatique sur le ticket. Relance unique et expiration par `sales:send-reminders`. |
+| D33 | Rappels de paiement | Paliers réglables (7/21/45 jours après l'échéance par défaut), quotidiens à 9 h 35, journalisés. |
+| D34 | Prix d'achat | `cost_price` / `unit_cost` jamais sérialisés ; marge visible uniquement avec `products.view_cost` ; jamais sur le portail ni dans les PDF. |

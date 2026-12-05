@@ -4,10 +4,12 @@ Application web (Belgique et France) : clients, tickets de réparation, devis, f
 achats, points, contrats, caisse et portail client. Fonctionne installée chez un seul magasin
 ou en hébergement SaaS multi-organisations (même code).
 
-> **État : phases 1 (socle) et 2 (atelier) terminées.** Organisations, magasins, utilisateurs,
+> **État : phases 1 (socle), 2 (atelier) et 3 (ventes) terminées.** Organisations, magasins, utilisateurs,
 > grades et permissions, journal d'audit, installation automatique, CI ; clients, appareils,
 > tickets de réparation, bon de dépôt avec QR, portail de suivi client, e-mails automatiques,
-> signatures, photos, garantie, temps passé, relances, import CSV. Voir la
+> signatures, photos, garantie, temps passé, relances, import CSV ; catalogue, grille de tarifs,
+> devis signés en ligne, factures figées et numérotées sans trou, notes de crédit, acomptes,
+> paiements, rappels, PDF avec QR de paiement, exports comptables (FEC, CSV). Voir la
 > [feuille de route](docs/ARCHITECTURE.md#feuille-de-route).
 
 Documentation : [cahier des charges](docs/CAHIER_DES_CHARGES.md) ·
@@ -63,6 +65,7 @@ et les données de départ ne sont appliquées qu'une fois.
 | État des services | `sudo /opt/atelier/scripts/manage.sh status` |
 | Journaux | `sudo /opt/atelier/scripts/manage.sh logs app` |
 | Vérifier l'intégrité du journal d'audit | `sudo /opt/atelier/scripts/manage.sh artisan audit:verify` |
+| Vérifier l'intégrité des factures | `sudo /opt/atelier/scripts/manage.sh artisan sales:verify` |
 
 Les sauvegardes contiennent la clé de chiffrement (`APP_KEY`) : copiez-les hors du serveur et
 protégez-les. Le tableau de bord des files d'attente (Horizon) est sur `/horizon` (managers uniquement).

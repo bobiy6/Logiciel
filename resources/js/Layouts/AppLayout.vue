@@ -3,13 +3,13 @@ import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Building2, CheckCircle2, ChevronDown, AlertCircle, LayoutDashboard, LogOut, Menu, Package, Receipt,
-    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart, Smartphone, Plus,
+    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart, Smartphone, Plus, FileText, BookOpenCheck, Calculator, BadgeEuro,
 } from '@lucide/vue';
 import Avatar from '../Components/Avatar.vue';
 import { useAuth } from '../Composables/useAuth';
 
 const page = usePage();
-const { auth, can } = useAuth();
+const { auth, can, feature } = useAuth();
 const mobileOpen = ref(false);
 const userMenu = ref(false);
 const flashVisible = ref(true);
@@ -25,7 +25,15 @@ const navigation = computed(() => [
             { label: 'Tickets', route: 'tickets.index', icon: Ticket, show: can('tickets.view') },
             { label: 'Clients', route: 'customers.index', icon: ContactRound, show: can('customers.view') },
             { label: 'Appareils', route: 'devices.index', icon: Smartphone, show: can('devices.view') },
-            { label: 'Devis et factures', icon: Receipt, soon: true, show: true },
+        ],
+    },
+    {
+        section: 'Ventes',
+        items: [
+            { label: 'Devis', route: 'quotes.index', icon: FileText, show: can('quotes.view') && feature('quotes') },
+            { label: 'Factures', route: 'invoices.index', icon: Receipt, show: can('invoices.view') || can('credit_notes.view') },
+            { label: 'Catalogue', route: 'products.index', icon: BookOpenCheck, show: can('products.view') },
+            { label: 'Comptabilité', route: 'accounting.index', icon: Calculator, show: can('accounting.view') },
             { label: 'Stock', icon: Package, soon: true, show: true },
             { label: 'Achats', icon: ShoppingCart, soon: true, show: true },
         ],
@@ -38,6 +46,7 @@ const navigation = computed(() => [
             { label: 'Utilisateurs', route: 'users.index', icon: Users, show: can('users.view') },
             { label: 'Grades et permissions', route: 'roles.index', icon: ShieldCheck, show: can('roles.view') },
             { label: "Réglages de l'atelier", route: 'workshop.settings', icon: Wrench, show: can('ticket_statuses.view') },
+            { label: 'Réglages des ventes', route: 'sales.settings', icon: BadgeEuro, show: can('settings.view') },
             { label: 'Options', route: 'features.edit', icon: SlidersHorizontal, show: can('features.view') },
             { label: "Journal d'audit", route: 'audit.index', icon: ScrollText, show: can('audit.view') },
         ],
