@@ -89,3 +89,11 @@ it('partage les droits de l\'utilisateur avec l\'interface', function () {
         ->where('auth.is_manager', false)
         ->where('auth.permissions', fn ($perms) => collect($perms)->contains('tickets.view') && ! collect($perms)->contains('users.view')));
 });
+
+it('affiche une page « Accès refusé » en français', function () {
+    $user = userWithRole($this->org['organization'], 'technician');
+
+    $this->actingAs($user)->get(route('users.index'))
+        ->assertForbidden()
+        ->assertInertia(fn ($p) => $p->component('Error')->where('status', 403));
+});

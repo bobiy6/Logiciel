@@ -48,7 +48,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Pages d'erreur Inertia (403, 404, 419, 500...) hors mode debug.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
             $status = $response->getStatusCode();
-            if (! app()->hasDebugModeEnabled() && in_array($status, [403, 404, 500, 503], true) && ! $request->expectsJson()) {
+            // 403/404 : toujours la page en français ; 500/503 : page détaillée de Laravel en mode debug.
+            $friendly = in_array($status, [403, 404], true)
+                || (! app()->hasDebugModeEnabled() && in_array($status, [500, 503], true));
+            if ($friendly && ! $request->expectsJson()) {
                 return Inertia::render('Error', ['status' => $status])->toResponse($request)->setStatusCode($status);
             }
             if ($status === 419) {
