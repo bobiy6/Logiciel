@@ -87,4 +87,5 @@ points, contrats, caisse, portail client. Interface en français.
   sessions, tickets figés chaînés, rapports X/Z et `pos:verify`, SMS/WhatsApp (journal ou Twilio, jeton chiffré), demandes d'avis
   `reviews:send`, rendez-vous en ligne `/rdv/{clé}` avec rappels `appointments:remind`). Décisions D43–D50.
   NF525 non certifiée (voir D46).
+- **Interface** : thème par utilisateur (Clair, Anthracite, Bleu nuit) dans « Mon compte » (`/account`), tableau de bord à tuiles. Décisions D51–D52.
 - **Prochaine : phase 6** — packs pays et finitions (Peppol, facture électronique FR, statistiques, sauvegardes, commissions).

@@ -31,7 +31,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'app' => ['name' => config('app.name')],
             'auth' => $user && $context->hasTenant() ? [
-                'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+                'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'theme' => $user->theme ?? 'light'],
                 'organization' => ['id' => $context->organizationId(), 'name' => $context->organization()?->name],
                 'is_manager' => $user->isManager(),
                 'permissions' => $user->getAllPermissions()->pluck('name')->values(),

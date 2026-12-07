@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Building2, CheckCircle2, ChevronDown, AlertCircle, LayoutDashboard, LogOut, Menu, Package, Receipt,
-    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart, Smartphone, Plus, FileText, BookOpenCheck, Calculator, BadgeEuro, Truck, HandCoins, Boxes, MonitorSmartphone, Coins, FileSignature, CalendarDays, MessageSquareText,
+    ScrollText, ShieldCheck, SlidersHorizontal, Store, Ticket, Users, Wrench, X, ContactRound, ShoppingCart, Smartphone, Plus, FileText, BookOpenCheck, Calculator, BadgeEuro, Truck, HandCoins, Boxes, MonitorSmartphone, Coins, FileSignature, CalendarDays, MessageSquareText, UserCog,
 } from '@lucide/vue';
 import Avatar from '../Components/Avatar.vue';
 import { useAuth } from '../Composables/useAuth';
@@ -87,7 +87,7 @@ function switchStore(event) {
     <div class="min-h-screen lg:flex">
         <!-- Barre latérale -->
         <aside
-            class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full transform flex-col bg-slate-950 text-slate-300 transition duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+            class="theme-sidebar fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full transform flex-col bg-slate-950 text-slate-300 transition duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
             :class="{ 'translate-x-0': mobileOpen }"
         >
             <div class="flex h-16 shrink-0 items-center gap-3 px-6">
@@ -144,11 +144,13 @@ function switchStore(event) {
 
             <div class="shrink-0 border-t border-white/10 p-4">
                 <div class="flex items-center gap-3 rounded-lg px-2 py-1">
-                    <Avatar :name="auth?.user?.name ?? ''" size="sm" />
-                    <div class="min-w-0 flex-1">
-                        <div class="truncate text-sm font-medium text-white">{{ auth?.user?.name }}</div>
-                        <div class="truncate text-xs text-slate-400">{{ auth?.user?.email }}</div>
-                    </div>
+                    <Link :href="route('account.edit')" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg hover:opacity-90" title="Mon compte">
+                        <Avatar :name="auth?.user?.name ?? ''" size="sm" />
+                        <div class="min-w-0 flex-1">
+                            <div class="truncate text-sm font-medium text-white">{{ auth?.user?.name }}</div>
+                            <div class="truncate text-xs text-slate-400">{{ auth?.user?.email }}</div>
+                        </div>
+                    </Link>
                     <Link :href="route('logout')" method="post" as="button" class="btn-icon text-slate-400 hover:bg-white/10 hover:text-white" aria-label="Déconnexion" title="Déconnexion">
                         <LogOut class="h-4 w-4" />
                     </Link>
@@ -186,7 +188,10 @@ function switchStore(event) {
                             <div class="truncate text-xs text-slate-500">{{ auth?.user?.email }}</div>
                             <div v-if="auth?.is_manager" class="mt-2 inline-flex rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">Manager</div>
                         </div>
-                        <Link :href="route('logout')" method="post" as="button" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50">
+                        <Link :href="route('account.edit')" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50">
+                            <UserCog class="h-4 w-4 text-slate-400" /> Mon compte
+                        </Link>
+                        <Link :href="route('logout')" method="post" as="button" class="flex w-full items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50">
                             <LogOut class="h-4 w-4 text-slate-400" /> Déconnexion
                         </Link>
                     </div>

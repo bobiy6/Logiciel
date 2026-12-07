@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Core\Http\Controllers\AccountController;
 use App\Modules\Core\Http\Controllers\AuditLogController;
 use App\Modules\Core\Http\Controllers\Auth\LoginController;
 use App\Modules\Core\Http\Controllers\Auth\PasswordResetController;
@@ -28,6 +29,11 @@ Route::middleware('auth')->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::put('current-store', CurrentStoreController::class)->name('current-store.update');
+
+    // Mon compte (chaque utilisateur, sans droit particulier)
+    Route::get('account', [AccountController::class, 'edit'])->name('account.edit');
+    Route::put('account', [AccountController::class, 'update'])->name('account.update');
+    Route::put('account/password', [AccountController::class, 'password'])->middleware('throttle:10,1')->name('account.password');
 
     // Organisation
     Route::get('organization', [OrganizationController::class, 'edit'])->middleware('can:organization.view')->name('organization.edit');

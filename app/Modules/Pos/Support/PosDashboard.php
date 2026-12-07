@@ -27,6 +27,10 @@ class PosDashboard
         if ($features->enabled('appointments') && $user->can('appointments.view')) {
             $data['appointments_today'] = Appointment::forCurrentStore()->where('status', 'confirmed')
                 ->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()])->count();
+            $data['appointments_list'] = Appointment::forCurrentStore()->where('status', 'confirmed')
+                ->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()])->orderBy('starts_at')->limit(6)
+                ->get(['id', 'name', 'reason', 'device', 'starts_at'])
+                ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name, 'reason' => $a->reason, 'device' => $a->device, 'time' => $a->starts_at->format('H:i')]);
         }
 
         return $data ? ['pos' => $data] : [];

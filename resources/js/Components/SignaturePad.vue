@@ -60,7 +60,7 @@ onMounted(setup);
             <span class="label mb-0">{{ label }}</span>
             <button type="button" class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800" @click="clear"><Eraser class="h-3.5 w-3.5" /> Effacer</button>
         </div>
-        <div class="relative rounded-xl bg-white ring-1 ring-slate-300">
+        <div class="paper relative rounded-xl bg-white ring-1 ring-slate-300">
             <canvas ref="canvas" class="h-44 w-full touch-none rounded-xl" @pointerdown="start" @pointermove="move" @pointerup="end" @pointerleave="end" />
             <div class="pointer-events-none absolute right-6 bottom-8 left-6 border-b border-dashed border-slate-300" />
             <span v-if="!model" class="pointer-events-none absolute inset-x-0 bottom-2 text-center text-xs text-slate-400">Signez dans le cadre avec le doigt ou la souris</span>

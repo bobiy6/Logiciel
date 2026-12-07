@@ -23,14 +23,17 @@ class User extends Authenticatable
 {
     use Auditable, BelongsToOrganization, HasFactory, HasRoles, Notifiable, SoftDeletes;
 
-    protected $fillable = ['name', 'email', 'password', 'is_active', 'locale', 'current_store_id'];
+    protected $fillable = ['name', 'email', 'password', 'is_active', 'locale', 'current_store_id', 'theme'];
 
     protected $hidden = ['password', 'remember_token'];
 
     protected $attributes = ['is_active' => true];
 
     /** Champs jamais copiés dans le journal d'audit. */
-    protected array $auditExclude = ['password', 'remember_token', 'last_login_at'];
+    protected array $auditExclude = ['password', 'remember_token', 'last_login_at', 'theme'];
+
+    /** Thèmes de l'interface proposés dans « Mon compte ». */
+    public const THEMES = ['light' => 'Clair', 'anthracite' => 'Anthracite', 'night' => 'Bleu nuit'];
 
     protected function casts(): array
     {

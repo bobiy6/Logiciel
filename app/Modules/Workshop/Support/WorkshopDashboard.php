@@ -28,6 +28,14 @@ class WorkshopDashboard
                 ->withCount(['tickets' => fn ($q) => $q->open()->forCurrentStore()])
                 ->get(['id', 'name', 'color'])
                 ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'color' => $s->color, 'count' => $s->tickets_count]),
+            // Appareils prêts à rendre (bouton « Remettre au client ») et réparations en atelier.
+            'ready_list' => (clone $open)->whereHas('status', fn ($q) => $q->where('is_ready', true))->oldest('updated_at')->limit(6)
+                ->with(['customer:id,first_name,last_name,company_name,type', 'device:id,type,brand,model', 'status:id,name,color'])
+                ->get(['id', 'number', 'customer_id', 'device_id', 'status_id', 'updated_at']),
+            'workshop_list' => (clone $open)->whereHas('status', fn ($q) => $q->where('is_ready', false))
+                ->orderByRaw('due_at is null, due_at')->limit(6)
+                ->with(['customer:id,first_name,last_name,company_name,type', 'device:id,type,brand,model', 'status:id,name,color', 'assignee:id,name'])
+                ->get(['id', 'number', 'customer_id', 'device_id', 'status_id', 'assigned_to', 'due_at', 'priority']),
             'latest' => Ticket::query()->forCurrentStore()->open()->latest()->limit(6)
                 ->with(['customer:id,first_name,last_name,company_name,type', 'device:id,type,brand,model', 'status:id,name,color'])
                 ->get(['id', 'number', 'customer_id', 'device_id', 'status_id', 'due_at', 'created_at', 'priority']),

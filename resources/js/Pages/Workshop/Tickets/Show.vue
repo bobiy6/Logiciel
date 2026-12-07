@@ -44,7 +44,8 @@ function askStatus(s) {
 const confirmStatus = () => statusForm.post(route('tickets.status', t.value.id), { preserveScroll: true, onSuccess: () => (pendingStatus.value = null) });
 
 // Restitution
-const pickupOpen = ref(false);
+// « Remettre au client » depuis le tableau de bord ouvre directement la restitution (?pickup=1).
+const pickupOpen = ref(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pickup') === '1' && !t.value.closed_at);
 const pickupForm = useForm({ signature: null });
 const doPickup = () => pickupForm.post(route('tickets.pickup', t.value.id), { preserveScroll: true, onSuccess: () => (pickupOpen.value = false) });
 
@@ -299,13 +300,13 @@ const remove = () => window.confirm(`Supprimer le ticket ${t.value.number} ?`) &
                 <div class="space-y-3">
                     <div>
                         <div class="mb-1 text-sm text-slate-600">Dépôt</div>
-                        <img v-if="ticket.has_intake_signature" :src="route('tickets.signature.show', [ticket.id, 'intake'])" alt="Signature de dépôt" class="h-20 rounded-lg bg-white ring-1 ring-slate-200" />
+                        <img v-if="ticket.has_intake_signature" :src="route('tickets.signature.show', [ticket.id, 'intake'])" alt="Signature de dépôt" class="paper h-20 rounded-lg bg-white ring-1 ring-slate-200" />
                         <button v-else-if="can('tickets.update')" type="button" class="btn-secondary w-full" @click="signOpen = true"><Pencil class="h-4 w-4" /> Faire signer le client</button>
                         <span v-else class="text-sm text-slate-400">Non signée</span>
                     </div>
                     <div v-if="ticket.picked_up_at">
                         <div class="mb-1 text-sm text-slate-600">Restitution · {{ formatDateTime(ticket.picked_up_at) }}</div>
-                        <img v-if="ticket.has_pickup_signature" :src="route('tickets.signature.show', [ticket.id, 'pickup'])" alt="Signature de restitution" class="h-20 rounded-lg bg-white ring-1 ring-slate-200" />
+                        <img v-if="ticket.has_pickup_signature" :src="route('tickets.signature.show', [ticket.id, 'pickup'])" alt="Signature de restitution" class="paper h-20 rounded-lg bg-white ring-1 ring-slate-200" />
                         <span v-else class="text-sm text-slate-400">Sans signature</span>
                     </div>
                 </div>

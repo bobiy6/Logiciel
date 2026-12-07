@@ -1,8 +1,8 @@
 <script setup>
-import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 import {
-    Activity, AlertTriangle, ArrowRight, Clock, PackageCheck, Plus, Receipt, ShieldCheck, Store, Ticket, UserPlus, Users, Coins, BarChart3, Wrench, FileText, Euro, CircleAlert, FileCheck2, PackageSearch, Truck, HandCoins, MonitorSmartphone, CalendarDays, FileSignature,
+    Activity, AlertTriangle, ArrowRight, Clock, PackageCheck, Plus, Receipt, ShieldCheck, Store, Ticket, UserPlus, Users, Coins, BarChart3, Wrench, FileText, Euro, CircleAlert, FileCheck2, PackageSearch, Truck, HandCoins, MonitorSmartphone, CalendarDays, FileSignature, Search, Package, CalendarClock, Hammer,
 } from '@lucide/vue';
 import StatusPill from '../Components/StatusPill.vue';
 import { colorOf, date, money } from '../Composables/format';
@@ -63,14 +63,33 @@ const phase5Cards = computed(() => {
     return out;
 });
 const maxStatus = computed(() => Math.max(1, ...(w.value?.by_status ?? []).map((s) => s.count)));
-const workshopCards = computed(() => w.value ? [
-    { label: 'Réparations en cours', value: w.value.open, icon: Wrench, color: 'bg-brand-50 text-brand-600', query: { view: 'open' } },
-    { label: 'Prêts à récupérer', value: w.value.ready, icon: PackageCheck, color: 'bg-emerald-50 text-emerald-600', query: { view: 'ready' } },
-    { label: 'En retard', value: w.value.overdue, icon: AlertTriangle, color: w.value.overdue ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-500', query: { view: 'overdue' } },
-    { label: 'Mes tickets', value: w.value.mine, icon: Ticket, color: 'bg-amber-50 text-amber-600', query: { view: 'open', assigned: 'me' } },
-] : []);
 const customerName = (c) => (c ? (c.type === 'company' && c.company_name ? c.company_name : [c.first_name, c.last_name].filter(Boolean).join(' ')) : '');
-const { auth, can } = useAuth();
+const { auth, can, feature } = useAuth();
+
+// Tuiles d'actions rapides (selon les droits et modules actifs). Couleurs fixes, identiques dans les trois thèmes.
+const tileStyle = (t) => ({ backgroundImage: `linear-gradient(135deg, ${t.bg[0]}, ${t.bg[1]})` });
+const tiles = computed(() => [
+    { key: 'new', label: 'Nouveau ticket', hint: 'Dépôt d\'un appareil', icon: Plus, bg: ['#6366f1', '#4338ca'], href: can('tickets.create') ? route('tickets.create') : null },
+    { key: 'pos', label: 'Encaisser', hint: 'Caisse comptoir', icon: MonitorSmartphone, bg: ['#10b981', '#047857'], href: can('pos.view') && feature('pos') ? route('pos.terminal') : null },
+    { key: 'pickup', label: 'Retrait client', hint: w.value ? `${w.value.ready} prêt(s)` : 'Appareils prêts', icon: PackageCheck, bg: ['#f59e0b', '#ea580c'], href: can('tickets.view') ? route('tickets.index', { view: 'ready' }) : null },
+    { key: 'rdv', label: 'Rendez-vous', hint: p5.value?.appointments_today !== undefined ? `${p5.value.appointments_today} aujourd'hui` : 'Agenda', icon: CalendarDays, bg: ['#0ea5e9', '#0369a1'], href: can('appointments.view') && feature('appointments') ? route('appointments.index') : null },
+    { key: 'search', label: 'Rechercher', icon: Search, bg: ['#475569', '#1e293b'], href: can('tickets.view') || can('customers.view') ? '#' : null },
+    { key: 'stock', label: 'Stock', hint: inv.value?.low_stock ? `${inv.value.low_stock} sous le seuil` : 'Pièces et articles', icon: Package, bg: ['#8b5cf6', '#6d28d9'], href: can('stock.view') && feature('stock') ? route('stock.index') : null },
+].filter((t) => t.href));
+const search = ref('');
+function runSearch() {
+    const q = search.value.trim();
+    if (!q) return;
+    router.get(can('tickets.view') ? route('tickets.index') : route('customers.index'), { search: q });
+}
+const deviceName = (d) => [d?.brand, d?.model].filter(Boolean).join(' ');
+const dueLabel = (t) => {
+    if (!t.due_at) return null;
+    const d = new Date(t.due_at);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    if (d < today) return { text: 'En retard', cls: 'text-red-600' };
+    return { text: `Pour le ${date(t.due_at)}`, cls: 'text-slate-500' };
+};
 
 const hour = new Date().getHours();
 const greeting = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
@@ -94,74 +113,121 @@ const upcoming = [
 <template>
     <Head title="Tableau de bord" />
 
-    <!-- Bandeau d'accueil -->
-    <div class="relative mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 px-6 py-8 text-white shadow-lg shadow-brand-900/20 sm:px-8">
-        <div class="absolute -top-16 -right-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-        <div class="absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-brand-400/20 blur-2xl" />
-        <div class="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                <p class="text-sm font-medium text-brand-200 first-letter:uppercase">{{ today }}</p>
-                <h1 class="mt-1 text-3xl font-bold tracking-tight">{{ greeting }}, {{ firstName }}</h1>
-                <p class="mt-2 max-w-xl text-brand-100">
-                    <template v-if="auth.current_store">Vous travaillez sur le magasin <strong class="text-white">{{ auth.current_store.name }}</strong>.</template>
-                    <template v-else>Bienvenue dans votre espace de gestion.</template>
-                </p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <Link v-if="can('tickets.create')" :href="route('tickets.create')" class="btn bg-white text-brand-700 shadow-sm hover:bg-brand-50">
-                    <Plus class="h-4 w-4" /> Nouveau ticket
-                </Link>
-                <Link v-if="can('customers.view')" :href="route('customers.index')" class="btn bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20">
-                    <Users class="h-4 w-4" /> Clients
-                </Link>
-                <Link v-else-if="can('users.create')" :href="route('users.create')" class="btn bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20">
-                    <UserPlus class="h-4 w-4" /> Ajouter un utilisateur
-                </Link>
-            </div>
+    <!-- En-tête -->
+    <div class="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-sm font-medium text-slate-500 first-letter:uppercase">{{ today }}</p>
+            <h1 class="mt-0.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ greeting }}, {{ firstName }}</h1>
         </div>
+        <p v-if="auth.current_store" class="text-sm text-slate-500">Magasin <strong class="font-semibold text-slate-700">{{ auth.current_store.name }}</strong></p>
     </div>
 
-    <!-- Atelier -->
-    <template v-if="w">
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Link v-for="c in workshopCards" :key="c.label" :href="route('tickets.index', c.query)" class="card group flex items-center gap-4 p-5 transition hover:shadow-md hover:ring-slate-300">
-                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" :class="c.color"><component :is="c.icon" class="h-6 w-6" :stroke-width="1.75" /></div>
-                <div class="min-w-0 flex-1"><div class="text-sm text-slate-500">{{ c.label }}</div><div class="text-2xl font-bold tracking-tight text-slate-900">{{ c.value }}</div></div>
-                <ArrowRight class="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
-            </Link>
-        </div>
-        <div class="mt-6 grid gap-6 lg:grid-cols-5">
-            <section class="card lg:col-span-3">
-                <div class="card-header">
-                    <h2 class="card-title">Dernières réparations</h2>
-                    <Link :href="route('tickets.index')" class="link text-sm">Tous les tickets</Link>
+    <!-- Tuiles d'actions -->
+    <div v-if="tiles.length" class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+        <template v-for="t in tiles" :key="t.key">
+            <form v-if="t.key === 'search'" class="flex min-h-32 flex-col justify-between rounded-2xl p-4 text-white shadow-sm" :style="tileStyle(t)" @submit.prevent="runSearch">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><Search class="h-5 w-5" :stroke-width="2" /></div>
+                <div>
+                    <label for="dash-search" class="text-base font-semibold">{{ t.label }}</label>
+                    <input id="dash-search" v-model="search" type="search" placeholder="N° ticket, client, IMEI…" class="mt-1.5 w-full rounded-lg border-0 bg-white/15 px-2.5 py-1.5 text-sm text-white placeholder:text-white/60 focus:bg-white/25 focus:ring-2 focus:ring-white/50 focus:outline-none" />
                 </div>
-                <ul v-if="w.latest.length" class="divide-y divide-slate-100">
-                    <li v-for="t in w.latest" :key="t.id">
-                        <Link :href="route('tickets.show', t.id)" class="flex items-center gap-4 px-6 py-3.5 transition hover:bg-slate-50/70">
-                            <span class="font-mono text-sm font-semibold text-brand-700">{{ t.number }}</span>
-                            <span class="min-w-0 flex-1 truncate text-sm"><span class="font-medium text-slate-900">{{ customerName(t.customer) }}</span><span class="text-slate-500"> · {{ [t.device?.brand, t.device?.model].filter(Boolean).join(' ') }}</span></span>
-                            <StatusPill :status="t.status" />
-                        </Link>
-                    </li>
-                </ul>
-                <EmptyState v-else :icon="Ticket" title="Aucune réparation en cours" text="Créez un ticket au dépôt d'un appareil.">
-                    <Link v-if="can('tickets.create')" :href="route('tickets.create')" class="btn-primary"><Plus class="h-4 w-4" /> Nouveau ticket</Link>
-                </EmptyState>
-            </section>
-            <section class="card lg:col-span-2">
-                <div class="card-header"><h2 class="card-title">Répartition par statut</h2><span class="text-xs text-slate-500">{{ w.today }} dépôt(s) aujourd'hui</span></div>
-                <ul class="space-y-3 p-6">
-                    <li v-for="s in w.by_status" :key="s.id">
-                        <Link :href="route('tickets.index', { status: s.id })" class="block">
-                            <div class="mb-1 flex justify-between text-sm"><span class="text-slate-700">{{ s.name }}</span><span class="font-semibold text-slate-900">{{ s.count }}</span></div>
-                            <div class="h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full transition-all" :class="colorOf(s.color).bar" :style="{ width: `${(s.count / maxStatus) * 100}%` }" /></div>
-                        </Link>
-                    </li>
-                </ul>
-            </section>
-        </div>
-    </template>
+            </form>
+            <Link v-else :href="t.href" class="group flex min-h-32 flex-col justify-between rounded-2xl p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg" :style="tileStyle(t)">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 transition group-hover:bg-white/25"><component :is="t.icon" class="h-5 w-5" :stroke-width="2" /></div>
+                <div>
+                    <div class="text-base font-semibold">{{ t.label }}</div>
+                    <div class="text-sm text-white/75">{{ t.hint }}</div>
+                </div>
+            </Link>
+        </template>
+    </div>
+
+    <!-- Atelier : prêts, en cours, aujourd'hui -->
+    <div v-if="w || p5?.appointments_list" class="mt-6 grid gap-6 lg:grid-cols-3">
+        <section v-if="w" class="card">
+            <div class="card-header">
+                <h2 class="card-title flex items-center gap-2"><PackageCheck class="h-5 w-5 text-emerald-500" /> Prêts à récupérer</h2>
+                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">{{ w.ready }}</span>
+            </div>
+            <ul v-if="w.ready_list?.length" class="divide-y divide-slate-100">
+                <li v-for="t in w.ready_list" :key="t.id" class="flex items-center gap-3 px-5 py-3">
+                    <Link :href="route('tickets.show', t.id)" class="min-w-0 flex-1">
+                        <div class="truncate text-sm font-medium text-slate-900">{{ customerName(t.customer) }}</div>
+                        <div class="truncate text-xs text-slate-500"><span class="font-mono text-brand-700">{{ t.number }}</span> · {{ deviceName(t.device) }}</div>
+                    </Link>
+                    <Link v-if="can('tickets.change_status')" :href="route('tickets.show', { ticket: t.id, pickup: 1 })" class="btn shrink-0 bg-emerald-600 px-3 py-1.5 text-xs text-white hover:bg-emerald-700">Remettre au client</Link>
+                </li>
+            </ul>
+            <EmptyState v-else :icon="PackageCheck" title="Rien à rendre" text="Les appareils prêts apparaîtront ici." />
+        </section>
+
+        <section v-if="w" class="card">
+            <div class="card-header">
+                <h2 class="card-title flex items-center gap-2"><Hammer class="h-5 w-5 text-brand-500" /> En atelier</h2>
+                <Link :href="route('tickets.index', { view: 'open' })" class="link text-sm">{{ w.open }} en cours</Link>
+            </div>
+            <ul v-if="w.workshop_list?.length" class="divide-y divide-slate-100">
+                <li v-for="t in w.workshop_list" :key="t.id">
+                    <Link :href="route('tickets.show', t.id)" class="flex items-center gap-3 px-5 py-3 transition hover:bg-slate-50/70">
+                        <div class="min-w-0 flex-1">
+                            <div class="truncate text-sm font-medium text-slate-900">{{ deviceName(t.device) || customerName(t.customer) }}</div>
+                            <div class="truncate text-xs text-slate-500">
+                                <span class="font-mono text-brand-700">{{ t.number }}</span>
+                                <template v-if="t.assignee"> · {{ t.assignee.name }}</template>
+                                <template v-if="dueLabel(t)"> · <span :class="dueLabel(t).cls">{{ dueLabel(t).text }}</span></template>
+                            </div>
+                        </div>
+                        <StatusPill :status="t.status" />
+                    </Link>
+                </li>
+            </ul>
+            <EmptyState v-else :icon="Wrench" title="Atelier vide" text="Aucune réparation en cours.">
+                <Link v-if="can('tickets.create')" :href="route('tickets.create')" class="btn-primary"><Plus class="h-4 w-4" /> Nouveau ticket</Link>
+            </EmptyState>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title flex items-center gap-2"><CalendarClock class="h-5 w-5 text-sky-500" /> Aujourd'hui</h2>
+                <span v-if="w" class="text-xs text-slate-500">{{ w.today }} dépôt(s)</span>
+            </div>
+            <ul v-if="p5?.appointments_list?.length" class="divide-y divide-slate-100">
+                <li v-for="a in p5.appointments_list" :key="a.id" class="flex items-center gap-3 px-5 py-3">
+                    <span class="w-12 shrink-0 rounded-lg bg-sky-50 py-1 text-center text-sm font-semibold text-sky-700">{{ a.time }}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate text-sm font-medium text-slate-900">{{ a.name }}</div>
+                        <div class="truncate text-xs text-slate-500">{{ [a.reason, a.device].filter(Boolean).join(' · ') }}</div>
+                    </div>
+                </li>
+            </ul>
+            <div v-else class="space-y-2 p-5">
+                <p class="text-sm text-slate-500">Aucun rendez-vous prévu aujourd'hui.</p>
+            </div>
+            <div v-if="w" class="grid grid-cols-2 gap-3 border-t border-slate-100 p-5">
+                <Link :href="route('tickets.index', { view: 'overdue' })" class="rounded-xl p-3 ring-1 ring-slate-200 transition hover:ring-slate-300">
+                    <div class="text-xs text-slate-500">En retard</div>
+                    <div class="text-xl font-bold" :class="w.overdue ? 'text-red-600' : 'text-slate-900'">{{ w.overdue }}</div>
+                </Link>
+                <Link :href="route('tickets.index', { view: 'open', assigned: 'me' })" class="rounded-xl p-3 ring-1 ring-slate-200 transition hover:ring-slate-300">
+                    <div class="text-xs text-slate-500">Mes tickets</div>
+                    <div class="text-xl font-bold text-slate-900">{{ w.mine }}</div>
+                </Link>
+            </div>
+        </section>
+    </div>
+
+    <!-- Répartition par statut -->
+    <section v-if="w?.by_status?.length" class="card mt-6">
+        <div class="card-header"><h2 class="card-title">Répartition par statut</h2><Link :href="route('tickets.index')" class="link text-sm">Tous les tickets</Link></div>
+        <ul class="grid gap-x-8 gap-y-3 p-6 sm:grid-cols-2 lg:grid-cols-3">
+            <li v-for="s in w.by_status" :key="s.id">
+                <Link :href="route('tickets.index', { status: s.id })" class="block">
+                    <div class="mb-1 flex justify-between text-sm"><span class="text-slate-700">{{ s.name }}</span><span class="font-semibold text-slate-900">{{ s.count }}</span></div>
+                    <div class="h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full transition-all" :class="colorOf(s.color).bar" :style="{ width: `${(s.count / maxStatus) * 100}%` }" /></div>
+                </Link>
+            </li>
+        </ul>
+    </section>
 
     <!-- Ventes -->
     <template v-if="salesCards.length">

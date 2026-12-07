@@ -44,6 +44,7 @@ const specific = {
     'users.access_changed': ['Droits modifiés', 'amber'],
     'users.exported': ['Utilisateurs exportés', 'slate'],
     'users.invited': ['Invitation envoyée', 'brand'],
+    'account.password_changed': ['Mot de passe modifié', 'amber'],
     'customers.exported': ['Clients exportés', 'slate'],
     'customers.imported': ['Clients importés', 'emerald'],
     'tickets.exported': ['Tickets exportés', 'slate'],

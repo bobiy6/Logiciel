@@ -68,7 +68,7 @@ const notes = useForm({ notes: b.notes ?? '' });
                 </div>
                 <div v-if="buyback.has_signature" class="mt-4 border-t border-slate-100 pt-4">
                     <div class="mb-1 text-sm text-slate-500">Signature du vendeur</div>
-                    <img :src="route('buybacks.file', [buyback.id, 'signature'])" alt="Signature du vendeur" class="h-24 rounded-lg bg-white ring-1 ring-slate-200" />
+                    <img :src="route('buybacks.file', [buyback.id, 'signature'])" alt="Signature du vendeur" class="paper h-24 rounded-lg bg-white ring-1 ring-slate-200" />
                 </div>
             </div>
         </div>
